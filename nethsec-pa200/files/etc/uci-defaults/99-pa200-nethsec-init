@@ -13,6 +13,9 @@ opkg flag hold base-files 2>/dev/null || true
 # 3. Configure open-source netifyd (v4.4.7) for passive DPI + UNIX socket
 #    compatible with NethSecurity's dpireport (/var/run/netifyd/netifyd.sock)
 mkdir -p /var/run/netifyd /etc/netify.d /etc/netifyd
+if [ -x /usr/sbin/netifyd ] && [ ! -f /etc/netify.d/agent.uuid ]; then
+	/usr/sbin/netifyd -p >/dev/null 2>&1 || true
+fi
 if [ -f /etc/netifyd.conf ]; then
 	if ! grep -q '^listen_path\[0\]' /etc/netifyd.conf; then
 		cat <<'EOF' >> /etc/netifyd.conf
@@ -22,8 +25,8 @@ listen_path[0] = /var/run/netifyd/netifyd.sock
 EOF
 	fi
 fi
-# Mirror open-source signature files so ns-dpi/ns-api find them in /etc/netifyd
-for f in netify-apps.conf netify-categories.json; do
+# Mirror open-source UUID & signature files so ns-dpi/ns-api find them in /etc/netifyd
+for f in agent.uuid netify-apps.conf netify-categories.json; do
 	if [ -f "/etc/netify.d/$f" ] && [ ! -e "/etc/netifyd/$f" ]; then
 		ln -sf "/etc/netify.d/$f" "/etc/netifyd/$f"
 	fi

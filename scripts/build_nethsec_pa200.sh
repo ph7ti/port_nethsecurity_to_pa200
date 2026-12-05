@@ -201,6 +201,93 @@ EOF
     sed -i 's|rm -f /etc/netifyd/{netify-categories.json,netify-apps.conf}|[ -d /rom/etc/netifyd ] \&\& rm -f /etc/netifyd/{netify-categories.json,netify-apps.conf}|' \
       "$nspkg/ns-dpi/files/70dpi"
   fi
+
+  # 6. Make ns-api/files/ns.netifyd compatible with open-source Netifyd v4.4.7
+  #    (UUID in /etc/netify.d/agent.uuid, enable_sink option & --enable-sink/--disable-sink)
+  if [[ -f "$nspkg/ns-api/files/ns.netifyd" ]]; then
+    echo "  - Patching ns-api/files/ns.netifyd for open-source Netifyd v4/v5 compatibility"
+    cat <<'EOF' > "$nspkg/ns-api/files/ns.netifyd"
+#!/usr/bin/python3
+# Copyright (C) 2024 Nethesis S.r.l. — Adapted for PA-200 open-source Netifyd v4/v5
+# SPDX-License-Identifier: GPL-2.0-only
+
+import os
+import sys
+import json
+import subprocess
+import configparser
+from nethsec import utils
+
+UUID_PATHS = ("/etc/netifyd/agent.uuid", "/etc/netify.d/agent.uuid")
+
+def find_uuid_path():
+    for p in UUID_PATHS:
+        if os.path.exists(p):
+            return p
+    return None
+
+def status():
+    uuid_path = find_uuid_path()
+    if not uuid_path:
+        try:
+            subprocess.run(["/usr/sbin/netifyd", "-p"], check=True, capture_output=True)
+        except Exception:
+            return utils.generic_error("failed_to_generate_uuid")
+        uuid_path = find_uuid_path()
+
+    if not uuid_path:
+        return utils.generic_error("failed_to_read_uuid")
+
+    try:
+        with open(uuid_path, "r") as f:
+            uuid = f.read().strip()
+    except Exception:
+        return utils.generic_error("failed_to_read_uuid")
+
+    config = configparser.ConfigParser(strict=False)
+    config.read("/etc/netifyd.conf")
+    if not config.has_section("netifyd"):
+        return utils.generic_error("failed_to_read_netifyd_conf")
+
+    if config.has_option("netifyd", "auto_informatics"):
+        enable_sink = config.get("netifyd", "auto_informatics").strip().lower()
+    elif config.has_option("netifyd", "enable_sink"):
+        enable_sink = config.get("netifyd", "enable_sink").strip().lower()
+    else:
+        enable_sink = "no"
+
+    return {"enabled": enable_sink == "yes", "uuid": uuid}
+
+def _run_toggle(flags, err_key):
+    for flag in flags:
+        res = subprocess.run(["/usr/sbin/netifyd", flag], capture_output=True)
+        if res.returncode == 0:
+            return {"result": "success"}
+    return utils.generic_error(err_key)
+
+def enable():
+    return _run_toggle(["--enable-informatics", "--enable-sink"], "failed_to_enable_sink")
+
+def disable():
+    return _run_toggle(["--disable-informatics", "--disable-sink"], "failed_to_disable_sink")
+
+cmd = sys.argv[1]
+if cmd == "list":
+    print(json.dumps({"enable": {}, "disable": {}, "status": {}}))
+else:
+    action = sys.argv[2]
+    if action == "enable":
+        ret = enable()
+    elif action == "status":
+        ret = status()
+    elif action == "disable":
+        ret = disable()
+    else:
+        ret = utils.generic_error("unknown_action")
+    print(json.dumps(ret))
+EOF
+    chmod 755 "$nspkg/ns-api/files/ns.netifyd"
+  fi
 }
 
 generate_config() {

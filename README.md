@@ -2,7 +2,7 @@
 
 > **Languages / Idiomas:** **English** ([Full Guide](docs/en/GUIDE.md)) | [Português (Guia Completo)](docs/pt/GUIA.md) | [Español (Guía Completa)](docs/es/GUIA.md)
 
-[![Project Version](https://img.shields.io/badge/Release-v0.1.0-brightgreen.svg)](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases/tag/v0.1.0)
+[![Project Version](https://img.shields.io/badge/Release-v0.1.1-brightgreen.svg)](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases/tag/v0.1.1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![NethSecurity](https://img.shields.io/badge/NethSecurity-8.7.2%20%2F%20OpenWrt%2024.10.5-00B5E2.svg)](https://github.com/NethServer/nethsecurity)
 [![Target](https://img.shields.io/badge/Target-octeon%20(MIPS64)-orange.svg)](nethsec-pa200/)
