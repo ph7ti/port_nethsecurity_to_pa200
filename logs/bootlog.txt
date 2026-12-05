@@ -1,0 +1,841 @@
+    Welcome to the PanOS Bootloader.
+
+U-Boot 4.1.6.0-7 (Build time: Apr 18 2012 - 22:01:02)
+Skipping PCIe port 0 BIST, reset not done. (port not configured)
+Skipping PCIe port 1 BIST, reset not done. (port not configured)
+BIST check passed.
+Warning: Clock descriptor tuple not found in eeprom, using defaults
+MERLIN board revision major:1, minor:0, serial #: 001606018511
+OCTEON CN6320-AAP pass 2.2, Core clock: 800 MHz, IO clock: 800 MHz, DDR clock: 666 MHz (1332 Mhz data rate)
+DRAM:  8192 MB
+Clearing DRAM...... done
+Using default environment
+
+Flash:  8 MB
+Starting PCIE
+PCIe: Port 0 link active, 1 lanes, speed gen1
+PCIe: Port 1 link active, 1 lanes, speed gen1
+Net:   octmgmt0, octeth0, octeth1, octeth2, octeth3
+ Bus 0 (CF Card): not available  
+ Bus 1 (SATA)   : OK
+
+ata0: SATA max UDMA/133: lba 48 mode
+         Model: Virtium - StorFly VSFA25RC016G-201 Firm: L0629A Ser#: P1T05003021608030061
+            Type: Hard Disk
+            Supports 48-bit addressing
+            Capacity: 15196.4 MB = 14.8 GB (31122240 x 512)
+** Bad partition - ide 2:6 **
+** Bad partition - ide 2:6 **
+** Bad partition - ide 2:3 **
+
+
+
+	Autoboot to default partition in 5 seconds.
+	Enter 'maint' to boot to maint partition.
+
+Allocating memory for ELF segment: addr: 0xffffffff81100000 (adjusted to: 0x1100000), size 0xdc0fd0
+## Loading Linux kernel with entry point: 0xffffffff819d4308 ...
+Bootloader: Done loading app on coremask: 0x3
+[    0.000000] Linux version 6.6.119 (raph@bob-os) (mips64-openwrt-linux-musl-gcc (OpenWrt GCC 13.3.0 r29087-d9c5716d1d) 13.3.0, GNU ld (GNU Binutils) 2.42) #0 SMP Wed Dec 17 21:08:22 2025
+[    0.000000] Skipping L2 locking due to reduced L2 cache size
+[    0.000000] CVMSEG size: 0 cache lines (0 bytes)
+[    0.000000] printk: bootconsole [early0] enabled
+[    0.000000] CPU0 revision is: 000d900a (Cavium Octeon II)
+[    0.000000] Kernel sections are not in the memory maps
+[    0.000000] Wasting 278528 bytes for tracking 4352 unused pages
+[    0.000000] Initrd not found or empty - disabling initrd
+[    0.000000] Using appended Device Tree.
+[    0.000000] UBNT board DTS pruning...
+[    0.000000] UBNT E200/E220 found, looking for mmc-slot@0
+[    0.000000] mmc-slot@0 not found
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 64MB
+[    0.000000] software IO TLB: area num 1.
+[    0.000000] software IO TLB: mapped [mem 0x0000000001f08000-0x0000000005f08000] (64MB)
+[    0.000000] Primary instruction cache 37kB, virtually tagged, 37 way, 8 sets, linesize 128 bytes.
+[    0.000000] Primary data cache 32kB, 32-way, 8 sets, linesize 128 bytes.
+[    0.000000] Zone ranges:
+[    0.000000]   DMA32    [mem 0x0000000001100000-0x00000000efffffff]
+[    0.000000]   Normal   [mem 0x00000000f0000000-0x000000020fbfffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000001100000-0x0000000001ebffff]
+[    0.000000]   node   0: [mem 0x0000000001f00000-0x0000000007efffff]
+[    0.000000]   node   0: [mem 0x0000000008200000-0x000000000fdfffff]
+[    0.000000]   node   0: [mem 0x0000000020000000-0x00000000efffffff]
+[    0.000000]   node   0: [mem 0x00000000f0001000-0x00000000ffffffff]
+[    0.000000]   node   0: [mem 0x0000000100001000-0x000000020fbfffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000001100000-0x000000020fbfffff]
+[    0.000000] On node 0, zone DMA32: 4352 pages in unavailable ranges
+[    0.000000] On node 0, zone DMA32: 64 pages in unavailable ranges
+[    0.000000] On node 0, zone DMA32: 768 pages in unavailable ranges
+[    0.000000] On node 0, zone DMA32: 512 pages in unavailable ranges
+[    0.000000] On node 0, zone Normal: 1 pages in unavailable ranges
+[    0.000000] On node 0, zone Normal: 1 pages in unavailable ranges
+[    0.000000] On node 0, zone Normal: 1024 pages in unavailable ranges
+[    0.000000] percpu: Embedded 18 pages/cpu s33072 r8192 d32464 u73728
+[    0.000000] Kernel command line: console=ttyS0,9600n8 root=/dev/sda2 rootfstype=ext4,ext3,ext2 rootwait 
+[    0.000000] Dentry cache hash table entries: 1048576 (order: 11, 8388608 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 2057767
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] Memory: 8137748K/8361720K available (9076K kernel code, 970K rwdata, 2392K rodata, 1308K init, 323K bss, 223972K reserved, 0K cma-reserved)
+[    0.000000] SLUB: HWalign=128, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=16 to nr_cpu_ids=2.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 10 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=2
+[    0.000000] NR_IRQS: 127
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[   33.940696] clocksource: OCTEON_CVMCOUNT: mask: 0xffffffffffffffff max_cycles: 0xb881274fa3, max_idle_ns: 440795210636 ns
+[   34.072000] Calibrating delay loop (skipped) preset value.. 1600.00 BogoMIPS (lpj=8000000)
+[   34.170906] pid_max: default: 32768 minimum: 301
+[   34.229676] Mount-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[   34.318364] Mountpoint-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[   34.419283] RCU Tasks Trace: Setting shift to 1 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=2.
+[   34.527963] rcu: Hierarchical SRCU implementation.
+[   34.585034] rcu: 	Max phase no-delay instances is 1000.
+[   34.648312] smp: Bringing up secondary CPUs ...
+[   34.702205] SMP: Booting CPU01 (CoreId  1)...
+[   34.753866] CPU1 revision is: 000d900a (Cavium Octeon II)
+[   34.753973] smp: Brought up 1 node, 2 CPUs
+[   34.870777] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[   34.986544] futex hash table entries: 512 (order: 4, 65536 bytes, linear)
+[   35.071349] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[   35.144685] PCIe: Initializing port 0
+[   35.201277] PCIe: Port 0 link active, 1 lanes, speed gen1
+[   35.383951] PCIe: Initializing port 1
+[   35.442525] PCIe: Port 1 link active, 1 lanes, speed gen1
+[   35.631068] SCSI subsystem initialized
+[   35.674351] usbcore: registered new interface driver usbfs
+[   35.739594] usbcore: registered new interface driver hub
+[   35.803115] usbcore: registered new device driver usb
+[   35.863507] EDAC MC: Ver: 3.0.0
+[   35.902694] PCI host bridge to bus 0000:00
+[   35.949939] pci_bus 0000:00: root bus resource [mem 0x1000000000000]
+[   36.025964] pci_bus 0000:00: root bus resource [io  0x0000]
+[   36.092617] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+[   36.187888] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+[   36.266656] PCI host bridge to bus 0000:01
+[   36.315526] pci_bus 0000:01: root bus resource [mem 0x11b00f0000000-0x11b0fffffffff] (bus address [0xf0000000-0xfffffffff])
+[   36.448852] pci_bus 0000:01: root bus resource [io  0x1000-0xffffffff]
+[   36.526964] pci_bus 0000:01: No busn resource found for root bus, will use [bus 01-ff]
+[   36.621821] pci 0000:01:00.0: [8086:0085] type 00 class 0x028000
+[   36.693662] pci 0000:01:00.0: reg 0x10: [mem 0x00000000-0x00001fff 64bit]
+[   36.775087] pci 0000:01:00.0: PME# supported from D0 D3hot D3cold
+[   36.848547] pci_bus 0000:01: busn_res: [bus 01-ff] end is updated to 01
+[   36.926958] pci 0000:01:00.0: BAR 0: assigned [mem 0x11b0100000000-0x11b0100001fff 64bit]
+[   37.024960] PCI host bridge to bus 0000:02
+[   37.073812] pci_bus 0000:02: root bus resource [mem 0x11c00f0000000-0x11c0fffffffff] (bus address [0xf0000000-0xfffffffff])
+[   37.207130] pci_bus 0000:02: root bus resource [io  0x100000000-0x1ffffffff] (bus address [0x0000-0xffffffff])
+[   37.326911] pci_bus 0000:02: No busn resource found for root bus, will use [bus 02-ff]
+[   37.421749] pci 0000:02:00.0: [1095:3132] type 00 class 0x018000
+[   37.493614] pci 0000:02:00.0: reg 0x10: [mem 0x00000000-0x0000007f 64bit]
+[   37.574836] pci 0000:02:00.0: reg 0x18: [mem 0x00000000-0x00003fff 64bit]
+[   37.656070] pci 0000:02:00.0: reg 0x20: [io  0x100000000-0x10000007f]
+[   37.733161] pci 0000:02:00.0: reg 0x30: [mem 0x00000000-0x0007ffff pref]
+[   37.813458] pci 0000:02:00.0: supports D1 D2
+[   37.865101] pci_bus 0000:02: busn_res: [bus 02-ff] end is updated to 02
+[   37.943558] pci 0000:02:00.0: BAR 6: assigned [mem 0x11c00f0000000-0x11c00f007ffff pref]
+[   38.040412] pci 0000:02:00.0: BAR 2: assigned [mem 0x11c0100000000-0x11c0100003fff 64bit]
+[   38.138338] pci 0000:02:00.0: BAR 0: assigned [mem 0x11c0100004000-0x11c010000407f 64bit]
+[   38.236248] pci 0000:02:00.0: BAR 4: assigned [io  0x100000000-0x10000007f]
+[   38.319920] clocksource: Switched to clocksource OCTEON_CVMCOUNT
+[   38.395611] NET: Registered PF_INET protocol family
+[   38.452341] IP idents hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[   38.552511] tcp_listen_portaddr_hash hash table entries: 4096 (order: 4, 65536 bytes, linear)
+[   38.652734] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[   38.745366] TCP established hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[   38.840888] TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+[   38.930661] TCP: Hash tables configured (established 65536 bind 65536)
+[   39.007460] MPTCP token hash table entries: 8192 (order: 6, 196608 bytes, linear)
+[   39.096663] UDP hash table entries: 4096 (order: 5, 131072 bytes, linear)
+[   39.177827] UDP-Lite hash table entries: 4096 (order: 5, 131072 bytes, linear)
+[   39.264764] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[   39.331843] PCI: CLS 0 bytes, default 128
+[   39.385160] workingset: timestamp_bits=46 max_order=21 bucket_order=0
+[   39.471697] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[   39.540684] jffs2: version 2.2 (NAND) (SUMMARY) (LZMA) (RTIME) (CMODE_PRIORITY) (c) 2001-2006 Red Hat, Inc.
+[   39.663710] gpio gpiochip0: Static allocation of GPIO base is deprecated, use dynamic allocation.
+[   39.768210] octeon_gpio 1070000000800.gpio-controller: OCTEON GPIO driver probed.
+[   39.857863] Serial: 8250/16550 driver, 2 ports, IRQ sharing disabled
+[   39.934503] printk: console [ttyS0] disabled
+[   39.984903] 1180000000800.serial: ttyS0 at MMIO 0x1180000000800 (irq = 34, base_baud = 50000000) is a OCTEON
+[   40.102405] printk: console [ttyS0] enabled
+[   40.102405] printk: console [ttyS0] enabled
+[   40.202442] printk: bootconsole [early0] disabled
+[   40.202442] printk: bootconsole [early0] disabled
+[   40.315783] 1180000000c00.serial: ttyS1 at MMIO 0x1180000000c00 (irq = 35, base_baud = 50000000) is a OCTEON
+[   40.435612] octeon_rng octeon_rng: Octeon Random Number Generator
+[   40.435663] random: crng init done
+[   40.553706] loop: module loaded
+[   40.591651] sata_sil24 0000:02:00.0: enabling device (0000 -> 0003)
+[   40.668416] scsi host0: sata_sil24
+[   40.709921] scsi host1: sata_sil24
+[   40.750864] ata1: SATA max UDMA/100 host m128@0x11c0100004000 port 0x11c0100000000 irq 109
+[   40.849974] ata2: SATA max UDMA/100 host m128@0x11c0100004000 port 0x11c0100002000 irq 109
+[   40.949268] Driver 'pata_octeon_cf' needs updating - please use bus_type methods
+[   41.053289] mdio_octeon 1180000001800.mdio: Probed
+[   41.112062] mdio_octeon 1180000001900.mdio: Probed
+[   41.170869] usbcore: registered new interface driver usb-storage
+[   41.170884] ehci-platform 16f0000000000.ehci: EHCI Host Controller
+[   41.243035] i2c_dev: i2c /dev entries driver
+[   41.317010] ehci-platform 16f0000000000.ehci: new USB bus registered, assigned bus number 1
+[   41.317129] ehci-platform 16f0000000000.ehci: irq 56, io mem 0x16f0000000000
+[   41.382268] rtc-x1205 0-006f: registered as rtc0
+[   41.490074] ohci-platform 16f0000000400.ohci: Generic Platform OHCI controller
+[   41.554019] rtc-x1205 0-006f: setting system clock to 2026-12-05T02:13:09 UTC (1796436789)
+[   41.608212] ohci-platform 16f0000000400.ohci: new USB bus registered, assigned bus number 2
+[   41.695606] ehci-platform 16f0000000000.ehci: USB 2.0 started, EHCI 1.00
+[   41.793953] ohci-platform 16f0000000400.ohci: irq 56, io mem 0x16f0000000400
+[   41.895191] hub 1-0:1.0: USB hub found
+[   41.974808] i2c-octeon 1180000001000.i2c: probed
+[   42.059828] hub 1-0:1.0: 2 ports detected
+[   42.104221] i2c-octeon 1180000001200.i2c: probed
+[   42.165249] hub 2-0:1.0: USB hub found
+[   42.307654] hub 2-0:1.0: 2 ports detected
+[   42.360659] w83792d 0-002c: hwmon_device_register() is deprecated. Please convert the driver to use hwmon_device_register_with_info().
+[   42.508455] octeon_wdt: Initial granularity 5 Sec
+[   42.565235] EDAC DEVICE0: Giving out device to module octeon-cpu controller cache: DEV octeon_pc_edac (INTERRUPT)
+[   42.688442] EDAC DEVICE1: Giving out device to module octeon-l2c controller octeon_l2c_err: DEV octeon_l2c_edac (POLLED)
+[   42.818952] EDAC MC0: Giving out device to module octeon-lmc controller co_lmc_err: DEV octeon_lmc_edac.0 (POLLED)
+[   42.945337] Interface 0 has 4 ports (SGMII)
+[   42.998051] NET: Registered PF_INET6 protocol family
+[   43.059292] Segment Routing with IPv6
+[   43.103225] In-situ OAM (IOAM) with IPv6
+[   43.150313] NET: Registered PF_PACKET protocol family
+[   43.210055] ata1: SATA link up 3.0 Gbps (SStatus 123 SControl 0)
+[   43.210886] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[   43.283184] ata1.00: ATA-9: Virtium - StorFly VSFA25RC016G-201, L0629A, max UDMA/133
+[   43.531012] ata1.00: 31122240 sectors, multi 1: LBA48 NCQ (depth 31/32)
+[   43.610370] 8021q: 802.1Q VLAN Support v1.8
+[   43.610757] ata1.00: configured for UDMA/100
+[   43.660692] PA-200 MERLIN CPLD at 0x1b040000 (version=0x15)
+[   43.789559] scsi 0:0:0:0: Direct-Access     ATA      Virtium - StorFl 9A   PQ: 0 ANSI: 5
+[   43.812298] OF: fdt: not creating '/sys/firmware/fdt': CRC check failed
+[   43.895622] sd 0:0:0:0: [sda] 31122240 512-byte logical blocks: (15.9 GB/14.8 GiB)
+[   44.057631] sd 0:0:0:0: [sda] Write Protect is off
+[   44.115216] sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[   44.223820] sd 0:0:0:0: [sda] Preferred minimum I/O size 512 bytes
+[   44.299193]  sda: sda1 sda2
+[   44.332941] sd 0:0:0:0: [sda] Attached SCSI disk
+[   46.079953] ata2: SATA link down (SStatus 0 SControl 0)
+[   46.147942] EXT4-fs (sda2): mounted filesystem c3fc06f6-c5af-4213-92a9-1b6c2eb735b0 ro with ordered data mode. Quota mode: disabled.
+[   46.290851] VFS: Mounted root (ext4 filesystem) readonly on device 8:2.
+[   46.370668] Freeing unused kernel image (initmem) memory: 1308K
+[   46.441651] This architecture does not have kernel memory protection.
+[   46.518872] Run /sbin/init as init process
+[   46.607969] init: Console is alive
+[   46.648948] init: - watchdog -
+[   46.894217] kmodloader: loading kernel modules from /etc/modules-boot.d/*
+[   46.981744] pps_core: LinuxPPS API ver. 1 registered
+[   47.041278] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[   47.152408] PTP clock support registered
+[   47.208289] usbcore: registered new interface driver uas
+[   47.272318] kmodloader: done loading kernel modules from /etc/modules-boot.d/*
+[   47.362882] init: - preinit -
+Press the [f] key and hit [enter] to enter failsafe mode
+Press the [1], [2], [3] or [4] key and hit [enter] to select the debug level
+[   52.048988] mount_root: mounting /dev/root with options 
+[   52.142819] EXT4-fs (sda2): re-mounted c3fc06f6-c5af-4213-92a9-1b6c2eb735b0 r/w.
+[   52.231752] mount_root: loading kmods from internal overlay
+[   52.343348] kmodloader: loading kernel modules from //etc/modules-boot.d/*
+[   52.428187] kmodloader: done loading kernel modules from //etc/modules-boot.d/*
+[   52.567763] block: attempting to load /tmp/overlay/upper/etc/config/fstab
+[   52.650146] block: unable to load configuration (fstab: Entry not found)
+[   52.730734] block: attempting to load /tmp/overlay/etc/config/fstab
+[   52.806028] block: unable to load configuration (fstab: Entry not found)
+[   52.886478] block: attempting to load /etc/config/fstab
+[   52.949620] block: unable to load configuration (fstab: Entry not found)
+[   53.030063] block: no usable configuration
+[   53.079366] block: attempting to load /etc/config/fstab
+[   53.142175] block: unable to load configuration (fstab: Entry not found)
+[   53.222653] block: no usable configuration
+[   53.288349] urandom-seed: Seed file not found (/etc/urandom.seed)
+[   53.388829] procd: - early -
+[   53.423516] procd: - watchdog -
+[   53.997612] procd: - watchdog -
+[   54.036223] procd: - ubus -
+[   54.123629] procd: - init -
+Please press Enter to activate this console.
+[   55.214713] kmodloader: loading kernel modules from /etc/modules.d/*
+[   55.657815] NET: Registered PF_ALG protocol family
+[   55.700141] urngd: v1.0.2 started.
+[   55.732868] NET: Registered PF_KEY protocol family
+[   55.816164] Initializing XFRM netlink socket
+[   55.869816] tun: Universal TUN/TAP device driver, 1.6
+[   55.949045] gre: GRE over IPv4 demultiplexor driver
+[   56.021078] ip_gre: GRE over IPv4 tunneling driver
+[   56.220612] cryptodev: loading out-of-tree module taints kernel.
+[   56.302328] cryptodev: driver 1.13 loaded.
+[   56.354588] GACT probability on
+[   56.394555] Mirror/redirect action on
+[   56.448984] u32 classifier
+[   56.481447]     input device check on
+[   56.525344]     Actions configured
+[   56.585703] ntfs3: Enabled Linux POSIX ACLs support
+[   56.657669] Bridge firewalling registered
+[   56.706835] Loading modules backported from Linux version v6.12.61-0-gdcbeffaf66d0
+[   56.797628] Backport generated by backports.git v6.1.110-1-35-g410656ef
+[   56.917413] usbcore: registered new device driver r8152-cfgselector
+[   56.992687] usbcore: registered new interface driver r8152
+[   57.069468] usbcore: registered new interface driver usbserial_generic
+[   57.147859] usbserial: USB Serial support registered for generic
+[   57.221284] IPsec XFRM device driver
+[   57.279897] xt_time: kernel timezone is -0000
+[   57.333790] usbcore: registered new interface driver ax88179_178a
+[   57.408369] usbcore: registered new interface driver cdc_ether
+[   57.480624] usbcore: registered new interface driver cdc_ncm
+[   57.573892] usbcore: registered new interface driver ch341
+[   57.639766] usbserial: USB Serial support registered for ch341-uart
+[   57.715992] usbcore: registered new interface driver cp210x
+[   57.782895] usbserial: USB Serial support registered for cp210x
+[   57.855169] usbcore: registered new interface driver ftdi_sio
+[   57.924159] usbserial: USB Serial support registered for FTDI USB Serial Device
+[   58.031151] Intel(R) Wireless WiFi driver for Linux
+[   58.089704] iwlwifi 0000:01:00.0: BAR 0: assigned [mem 0x11b0100000000-0x11b0100001fff 64bit]
+[   58.191953] iwlwifi 0000:01:00.0: enabling device (0000 -> 0002)
+[   58.264399] iwlwifi 0000:01:00.0: pci_enable_msi failed - -89
+[   58.340376] iwlwifi 0000:01:00.0: Detected crf-id 0xa5a5a5a1, cnv-id 0xa5a5a5a1 wfpm id 0xa5a5a5a1
+[   58.447830] iwlwifi 0000:01:00.0: PCI dev 0085/1311, rev=0xb0, rfid=0xd55555d5
+[   58.534448] iwlwifi 0000:01:00.0: Detected Intel(R) Centrino(R) Advanced-N 6205 AGN
+[   58.635425] iwlwifi 0000:01:00.0: loaded firmware version 18.168.6.1 6000g2a-6.ucode op_mode iwldvm
+[   58.729877] PPP generic driver version 2.4.2
+[   58.797626] NET: Registered PF_PPPOX protocol family
+[   58.859279] usbcore: registered new interface driver rndis_host
+[   58.872630] iwlwifi 0000:01:00.0: CPTCFG_IWLWIFI_DEBUG disabled
+[   58.933315] wireguard: WireGuard 1.0.0 loaded. See www.wireguard.com for information.
+[   59.001266] iwlwifi 0000:01:00.0: CPTCFG_IWLWIFI_DEBUGFS disabled
+[   59.001276] iwlwifi 0000:01:00.0: CPTCFG_IWLWIFI_DEVICE_TRACING disabled
+[   59.001283] iwlwifi 0000:01:00.0: Detected Intel(R) Centrino(R) Advanced-N 6205 AGN, REV=0xB0
+[   59.350882] wireguard: Copyright (C) 2015-2019 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+[   59.535720] kmodloader: done loading kernel modules from /etc/modules.d/*
+[   70.099959] EDAC MC0: 1 CE DIMM 0 rank 1 bank 5 row 58727 col 7236 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[   76.724793] qosify[3000]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set
+
+NethSec login: [   82.944930] br-lan: port 1(mgmt0) entered blocking state
+[   83.008705] br-lan: port 1(mgmt0) entered disabled state
+[   83.072491] octeon_mgmt 1070000100000.ethernet mgmt0: entered allmulticast mode
+[   83.160455] octeon_mgmt 1070000100000.ethernet mgmt0: entered promiscuous mode
+[   83.503167] br-lan: port 2(lan1) entered blocking state
+[   83.565846] br-lan: port 2(lan1) entered disabled state
+[   83.628593] octeon_ethernet 11800a0000000.pip lan1: entered allmulticast mode
+[   83.714447] octeon_ethernet 11800a0000000.pip lan1: entered promiscuous mode
+[   83.799221] br-lan: port 2(lan1) entered blocking state
+[   83.861880] br-lan: port 2(lan1) entered forwarding state
+[   84.182892] br-lan: port 3(lan2) entered blocking state
+[   84.245608] br-lan: port 3(lan2) entered disabled state
+[   84.308365] octeon_ethernet 11800a0000000.pip lan2: entered allmulticast mode
+[   84.459842] octeon_ethernet 11800a0000000.pip lan2: entered promiscuous mode
+[   84.544656] br-lan: port 3(lan2) entered blocking state
+[   84.607314] br-lan: port 3(lan2) entered forwarding state
+[   84.695579] br-lan: port 2(lan1) entered disabled state
+[   84.819982] EDAC MC0: 1 CE DIMM 0 rank 1 bank 3 row 59984 col 1004 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[   84.957121] br-lan: port 3(lan2) entered disabled state
+[   85.462431] br-lan: port 4(lan3) entered blocking state
+[   85.525119] br-lan: port 4(lan3) entered disabled state
+[   85.587838] octeon_ethernet 11800a0000000.pip lan3: entered allmulticast mode
+[   85.704411] octeon_ethernet 11800a0000000.pip lan3: entered promiscuous mode
+[   85.789246] br-lan: port 4(lan3) entered blocking state
+[   85.851919] br-lan: port 4(lan3) entered forwarding state
+[   85.918404] br-lan: entered promiscuous mode
+[   86.003727] br-lan: port 4(lan3) entered disabled state
+[   86.465743] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[   88.099981] EDAC MC0: 1 CE DIMM 0 rank 1 bank 5 row 59324 col 12884 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[   89.469739] lan0: 1000 Mbps Full duplex, port 0, queue 0
+[   91.380060] EDAC MC0: 1 CE DIMM 0 rank 1 bank 2 row 57427 col 3108 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[   95.699968] EDAC MC0: 1 CE DIMM 0 rank 1 bank 0 row 59400 col 8540 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[   98.313232] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[   98.490364] br-lan: left promiscuous mode
+[   98.980007] EDAC MC0: 1 CE DIMM 0 rank 1 bank 2 row 57666 col 2322 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[   99.100208] lan3: 100 Mbps Full duplex, port 3, queue 3
+[   99.177209] br-lan: port 4(lan3) entered blocking state
+[   99.239876] br-lan: port 4(lan3) entered forwarding state
+[  104.274003] br-lan: entered promiscuous mode
+[  104.326120] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  104.412550] EDAC MC0: 1 CE DIMM 0 rank 1 bank 5 row 60630 col 6940 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  104.829650] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  104.983328] br-lan: left promiscuous mode
+[  110.448230] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  110.533418] br-lan: entered promiscuous mode
+[  111.146469] br-lan: left promiscuous mode
+[  111.310008] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  111.860025] EDAC MC0: 1 CE DIMM 0 rank 1 bank 5 row 59393 col 1988 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  111.994657] EDAC MC0: 1 UE DIMM 0 rank 1 bank 5 row 59393 col 1988 on any memory ( page:0x0 offset:0x0 grain:8)
+[  114.180005] EDAC MC0: 1 CE DIMM 0 rank 1 bank 7 row 57405 col 13346 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  116.848142] br-lan: entered promiscuous mode
+[  116.901033] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  117.477703] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  117.630924] br-lan: left promiscuous mode
+[  118.500019] EDAC MC0: 1 CE DIMM 0 rank 1 bank 1 row 57405 col 13570 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  123.126666] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  123.211882] br-lan: entered promiscuous mode
+[  123.776128] br-lan: left promiscuous mode
+[  123.889989] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  129.409868] br-lan: entered promiscuous mode
+[  129.462410] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  129.903774] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  130.039976] br-lan: left promiscuous mode
+[  135.499496] br-lan: entered promiscuous mode
+[  135.551567] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  136.118724] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  136.289954] br-lan: left promiscuous mode
+
+Please press Enter to activate this console.
+[  141.759042] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  141.844060] br-lan: entered promiscuous mode
+[  142.198432] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  142.389983] br-lan: left promiscuous mode
+[  147.860553] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  147.945289] br-lan: entered promiscuous mode
+[  148.489279] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  148.650008] br-lan: left promiscuous mode
+[  154.109418] br-lan: entered promiscuous mode
+[  154.161588] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  154.568260] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  154.710044] br-lan: left promiscuous mode
+[  160.199492] br-lan: entered promiscuous mode
+[  160.251372] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  160.655815] br-lan: left promiscuous mode
+[  160.790058] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  166.298299] br-lan: entered promiscuous mode
+[  166.350369] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  166.734636] br-lan: left promiscuous mode
+[  166.860130] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  172.369337] br-lan: entered promiscuous mode
+[  172.421350] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  173.111340] br-lan: left promiscuous mode
+[  173.240133] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  178.737057] br-lan: entered promiscuous mode
+[  178.788703] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  179.329496] br-lan: left promiscuous mode
+[  179.440150] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  184.928168] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  185.013628] br-lan: entered promiscuous mode
+[  185.528706] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  185.710169] br-lan: left promiscuous mode
+[  191.167416] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  191.252837] br-lan: entered promiscuous mode
+[  191.789015] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  191.940186] br-lan: left promiscuous mode
+[  197.413728] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  197.500891] br-lan: entered promiscuous mode
+[  198.029743] br-lan: left promiscuous mode
+[  198.130517] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  203.618901] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  203.703825] br-lan: entered promiscuous mode
+[  204.227322] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  204.370201] br-lan: left promiscuous mode
+[  216.752337] br-lan: entered promiscuous mode
+[  216.816243] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  217.230149] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  217.440308] br-lan: left promiscuous mode
+[  223.028093] br-lan: entered promiscuous mode
+[  223.079928] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  223.536589] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  223.710119] br-lan: left promiscuous mode
+[  229.179376] br-lan: entered promiscuous mode
+[  229.231515] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  229.618847] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  229.790065] br-lan: left promiscuous mode
+[  235.271152] br-lan: entered promiscuous mode
+[  235.323273] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  235.885898] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  236.010039] br-lan: left promiscuous mode
+[  241.459157] br-lan: entered promiscuous mode
+[  241.510815] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  241.965262] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  242.129979] br-lan: left promiscuous mode
+[  247.599432] br-lan: entered promiscuous mode
+[  247.651631] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  248.055661] br-lan: left promiscuous mode
+[  248.159946] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  253.642101] br-lan: entered promiscuous mode
+[  253.693936] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  254.411451] br-lan: left promiscuous mode
+[  254.529914] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  260.020009] br-lan: entered promiscuous mode
+[  260.071892] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  260.690799] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  260.859846] br-lan: left promiscuous mode
+[  266.329444] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  266.414908] br-lan: entered promiscuous mode
+[  266.780836] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  266.939818] br-lan: left promiscuous mode
+[  272.428995] br-lan: entered promiscuous mode
+[  272.481055] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  273.045415] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  273.209765] br-lan: left promiscuous mode
+[  278.681335] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  278.766592] br-lan: entered promiscuous mode
+[  279.134660] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  279.289751] br-lan: left promiscuous mode
+[  284.759088] br-lan: entered promiscuous mode
+[  284.810847] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  285.392296] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  285.549737] br-lan: left promiscuous mode
+[  291.029493] br-lan: entered promiscuous mode
+[  291.081303] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  291.473776] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  291.649685] br-lan: left promiscuous mode
+[  297.139032] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  297.224171] br-lan: entered promiscuous mode
+[  297.616717] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  297.779680] br-lan: left promiscuous mode
+[  303.239011] br-lan: entered promiscuous mode
+[  303.291109] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  303.915989] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  304.079613] br-lan: left promiscuous mode
+[  309.548219] br-lan: entered promiscuous mode
+[  309.601513] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  310.005882] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  310.149539] br-lan: left promiscuous mode
+[  315.614965] br-lan: entered promiscuous mode
+[  315.668046] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  316.091897] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  316.249465] br-lan: left promiscuous mode
+[  321.719554] br-lan: entered promiscuous mode
+[  321.771194] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  322.175177] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  322.319400] br-lan: left promiscuous mode
+[  327.790809] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  327.876193] br-lan: entered promiscuous mode
+[  328.255887] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  328.399353] br-lan: left promiscuous mode
+[  333.871006] br-lan: entered promiscuous mode
+[  333.923168] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  334.484792] br-lan: left promiscuous mode
+[  334.589283] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  340.116137] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  340.201214] br-lan: entered promiscuous mode
+[  340.860918] br-lan: left promiscuous mode
+[  340.959190] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  346.447698] br-lan: entered promiscuous mode
+[  346.499473] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  346.953509] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  347.119117] br-lan: left promiscuous mode
+[  352.582750] br-lan: entered promiscuous mode
+[  352.636374] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  353.051586] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  353.199020] br-lan: left promiscuous mode
+[  358.657485] br-lan: entered promiscuous mode
+[  358.709184] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  359.177256] br-lan: left promiscuous mode
+[  359.318958] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  364.817966] br-lan: entered promiscuous mode
+[  364.870681] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  365.405497] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  365.548903] br-lan: left promiscuous mode
+[  371.017098] br-lan: entered promiscuous mode
+[  371.068959] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  371.650037] br-lan: left promiscuous mode
+[  371.778798] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  377.287862] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  377.374198] br-lan: entered promiscuous mode
+[  377.866376] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  378.038676] br-lan: left promiscuous mode
+[  383.507076] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  383.598026] br-lan: entered promiscuous mode
+[  384.037810] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  384.208583] br-lan: left promiscuous mode
+[  389.688779] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  389.773800] br-lan: entered promiscuous mode
+[  390.307928] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  390.488458] br-lan: left promiscuous mode
+[  395.946686] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  396.031642] br-lan: entered promiscuous mode
+[  396.477550] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  396.628384] br-lan: left promiscuous mode
+[  402.096724] br-lan: entered promiscuous mode
+[  402.148576] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  402.724745] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  402.908283] br-lan: left promiscuous mode
+[  408.379116] br-lan: entered promiscuous mode
+[  408.430934] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  408.813839] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  408.968221] br-lan: left promiscuous mode
+[  414.437644] br-lan: entered promiscuous mode
+[  414.490265] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  415.054262] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  415.208152] br-lan: left promiscuous mode
+[  420.680918] br-lan: entered promiscuous mode
+[  420.733902] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  421.225695] br-lan: left promiscuous mode
+[  421.388092] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  426.909331] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  426.994345] br-lan: entered promiscuous mode
+[  427.658200] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  427.808030] br-lan: left promiscuous mode
+[  434.060908] br-lan: entered promiscuous mode
+[  434.225073] br-lan: left promiscuous mode
+[  440.378459] br-lan: entered promiscuous mode
+[  440.438432] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  440.914108] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  441.138050] br-lan: left promiscuous mode
+[  446.649383] br-lan: entered promiscuous mode
+[  446.701416] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  447.078666] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  447.237889] br-lan: left promiscuous mode
+[  451.777885] EDAC MC0: 1 CE DIMM 1 rank 1 bank 5 row 64277 col 5158 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  458.177860] EDAC MC0: 1 CE DIMM 0 rank 1 bank 3 row 58709 col 6088 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  459.664155] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  459.808466] br-lan: entered promiscuous mode
+[  460.165426] br-lan: left promiscuous mode
+[  460.307994] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  465.900565] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  465.986362] br-lan: entered promiscuous mode
+[  466.323597] br-lan: left promiscuous mode
+[  466.457799] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  472.481326] br-lan: entered promiscuous mode
+[  472.533303] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  472.815726] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  473.057803] br-lan: left promiscuous mode
+[  478.578120] br-lan: entered promiscuous mode
+[  478.630032] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  478.971086] br-lan: left promiscuous mode
+[  479.097628] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  487.537590] EDAC MC0: 1 CE DIMM 1 rank 1 bank 7 row 64274 col 2886 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  490.826003] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  490.926347] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  496.393019] br-lan: entered promiscuous mode
+[  496.445090] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  497.234188] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  497.397423] br-lan: left promiscuous mode
+[  502.879744] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  502.964822] br-lan: entered promiscuous mode
+[  503.395880] br-lan: left promiscuous mode
+[  503.487352] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  509.038933] br-lan: entered promiscuous mode
+[  509.090740] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  509.643775] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  509.847328] br-lan: left promiscuous mode
+[  516.064673] br-lan: entered promiscuous mode
+[  516.127648] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  516.393185] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  516.597286] br-lan: left promiscuous mode
+[  522.173802] br-lan: entered promiscuous mode
+[  522.226431] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  522.553465] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  522.697160] br-lan: left promiscuous mode
+[  528.151000] br-lan: entered promiscuous mode
+[  528.204129] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  528.644930] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  528.787103] br-lan: left promiscuous mode
+[  534.504495] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  534.589691] br-lan: entered promiscuous mode
+[  534.834049] br-lan: left promiscuous mode
+[  534.927083] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  540.639592] br-lan: entered promiscuous mode
+[  540.691415] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  541.166259] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  541.327011] br-lan: left promiscuous mode
+[  546.782382] br-lan: entered promiscuous mode
+[  546.835641] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  547.257359] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  547.416904] br-lan: left promiscuous mode
+[  549.056906] EDAC MC0: 1 CE DIMM 0 rank 1 bank 3 row 58709 col 6088 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  552.960343] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  553.045692] br-lan: entered promiscuous mode
+[  553.463229] br-lan: left promiscuous mode
+[  553.626912] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  559.140964] br-lan: entered promiscuous mode
+[  559.192777] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  559.612776] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  559.755356] br-lan: left promiscuous mode
+[  565.620709] br-lan: entered promiscuous mode
+[  565.672535] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  565.905673] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  566.106765] br-lan: left promiscuous mode
+[  571.619177] br-lan: entered promiscuous mode
+[  571.674793] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  572.024403] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  572.186773] br-lan: left promiscuous mode
+[  577.980160] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  578.066932] br-lan: entered promiscuous mode
+[  578.323053] br-lan: left promiscuous mode
+[  578.446714] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  583.992079] br-lan: entered promiscuous mode
+[  584.044129] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  584.430795] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  584.606558] br-lan: left promiscuous mode
+[  590.116953] br-lan: entered promiscuous mode
+[  590.170167] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  590.743670] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  590.916541] br-lan: left promiscuous mode
+[  596.470108] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  596.555730] br-lan: entered promiscuous mode
+[  596.969184] br-lan: left promiscuous mode
+[  597.096362] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  602.612494] br-lan: entered promiscuous mode
+[  602.664311] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  603.136036] br-lan: left promiscuous mode
+[  603.256387] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  608.785361] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  608.870540] br-lan: entered promiscuous mode
+[  609.363984] br-lan: left promiscuous mode
+[  609.476233] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  615.034281] br-lan: entered promiscuous mode
+[  615.086099] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  615.560479] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  615.736184] br-lan: left promiscuous mode
+[  621.458983] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  621.545185] br-lan: entered promiscuous mode
+[  621.824048] br-lan: left promiscuous mode
+[  621.946082] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  627.462096] br-lan: entered promiscuous mode
+[  627.514103] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  627.927756] br-lan: left promiscuous mode
+[  628.046019] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  633.583560] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  633.668823] br-lan: entered promiscuous mode
+[  634.421897] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  634.666000] br-lan: left promiscuous mode
+[  640.481279] br-lan: entered promiscuous mode
+[  640.533860] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  640.817078] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  640.986000] br-lan: left promiscuous mode
+[  646.839470] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  646.924578] br-lan: entered promiscuous mode
+[  647.081796] br-lan: left promiscuous mode
+[  647.175967] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  652.713695] br-lan: entered promiscuous mode
+[  652.765047] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  653.201596] br-lan: left promiscuous mode
+[  653.335777] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  658.826889] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  658.912062] br-lan: entered promiscuous mode
+[  659.307137] br-lan: left promiscuous mode
+[  659.435836] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  664.940873] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  665.025999] br-lan: entered promiscuous mode
+[  665.482126] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  665.645655] br-lan: left promiscuous mode
+[  671.229246] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  671.314370] br-lan: entered promiscuous mode
+[  671.655571] br-lan: left promiscuous mode
+[  671.785580] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  677.315988] br-lan: entered promiscuous mode
+[  677.367813] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  677.871822] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  678.015454] br-lan: left promiscuous mode
+[  683.491622] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  683.576798] br-lan: entered promiscuous mode
+[  684.105651] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  684.255387] br-lan: left promiscuous mode
+[  689.738241] br-lan: entered promiscuous mode
+[  689.790457] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  690.350054] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  690.495313] br-lan: left promiscuous mode
+[  696.310983] br-lan: entered promiscuous mode
+[  696.365996] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  696.672365] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  696.875296] br-lan: left promiscuous mode
+[  702.864288] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  702.959759] br-lan: entered promiscuous mode
+[  703.131247] br-lan: left promiscuous mode
+[  703.325246] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  708.861839] br-lan: entered promiscuous mode
+[  708.916775] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  709.229768] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  709.365075] br-lan: left promiscuous mode
+[  714.876172] br-lan: entered promiscuous mode
+[  714.927972] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  715.404720] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  715.545972] br-lan: left promiscuous mode
+[  721.068003] br-lan: entered promiscuous mode
+[  721.119847] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  721.601537] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  721.765183] br-lan: left promiscuous mode
+[  727.464887] EDAC MC0: 1 CE DIMM 0 rank 1 bank 5 row 58709 col 5388 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  727.758542] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  727.845265] br-lan: entered promiscuous mode
+[  728.011239] br-lan: left promiscuous mode
+[  728.084960] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  733.709506] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  733.794730] br-lan: entered promiscuous mode
+[  734.106795] br-lan: left promiscuous mode
+[  734.264814] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  739.798964] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  739.884272] br-lan: entered promiscuous mode
+[  740.327493] br-lan: left promiscuous mode
+[  740.454780] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  746.131045] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  746.219057] br-lan: entered promiscuous mode
+[  746.574788] br-lan: left promiscuous mode
+[  746.724711] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  752.266206] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  752.351393] br-lan: entered promiscuous mode
+[  752.730724] br-lan: left promiscuous mode
+[  752.844662] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  758.347186] br-lan: entered promiscuous mode
+[  758.399307] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  758.860942] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  759.014581] br-lan: left promiscuous mode
+[  764.491388] br-lan: entered promiscuous mode
+[  764.544041] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  765.109914] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  765.314617] br-lan: left promiscuous mode
+[  768.184472] EDAC MC0: 1 CE DIMM 0 rank 1 bank 2 row 63532 col 12836 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  770.813010] br-lan: entered promiscuous mode
+[  770.865601] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  771.507316] br-lan: left promiscuous mode
+[  771.614544] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  777.448110] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  777.564948] br-lan: entered promiscuous mode
+[  777.859227] br-lan: left promiscuous mode
+[  778.044471] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  781.854409] EDAC MC0: 1 CE DIMM 0 rank 1 bank 3 row 63019 col 11864 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  783.605102] br-lan: entered promiscuous mode
+[  783.657070] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  784.090495] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  784.244349] br-lan: left promiscuous mode
+[  789.907994] br-lan: entered promiscuous mode
+[  789.959825] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  790.241793] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  790.394356] br-lan: left promiscuous mode
+[  795.851956] br-lan: entered promiscuous mode
+[  795.904855] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  796.510169] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  796.664169] br-lan: left promiscuous mode
+[  802.198034] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  802.283121] br-lan: entered promiscuous mode
+[  802.730144] br-lan: left promiscuous mode
+[  802.823988] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  814.411796] br-lan: entered promiscuous mode
+[  814.465441] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  815.218038] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  815.393801] br-lan: left promiscuous mode
+[  818.417188] EDAC MC0: 1 CE DIMM 0 rank 1 bank 1 row 59276 col 12802 on any memory ( page:0x0 offset:0x0 grain:8 syndrome:0x0)
+[  821.278339] br-lan: entered promiscuous mode
+[  821.330172] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  821.800677] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  821.953705] br-lan: left promiscuous mode
+[  827.418863] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  827.503893] br-lan: entered promiscuous mode
+[  827.975630] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  828.124159] br-lan: left promiscuous mode
+[  833.579944] br-lan: entered promiscuous mode
+[  833.632926] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  834.066168] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  834.213540] br-lan: left promiscuous mode
+[  839.670659] br-lan: entered promiscuous mode
+[  839.722499] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  840.144981] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  840.293451] br-lan: left promiscuous mode
+[  845.755748] br-lan: entered promiscuous mode
+[  845.807635] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  846.234400] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  846.373375] br-lan: left promiscuous mode
+[  851.821584] br-lan: entered promiscuous mode
+[  851.873427] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  852.321892] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  852.493300] br-lan: left promiscuous mode
+[  857.999068] br-lan: entered promiscuous mode
+[  858.050957] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  858.410297] br-lan: left promiscuous mode
+[  858.523243] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  864.028938] br-lan: entered promiscuous mode
+[  864.080659] octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode
+[  864.613282] octeon_ethernet 11800a0000000.pip lan0: left promiscuous mode
+[  864.773141] br-lan: left promiscuous mode
+^[^H[  870.247422] octeon_ethernet 11800a0000000.pip lan0: entered 

@@ -1,0 +1,22 @@
+--- a/drivers/edac/octeon_edac-lmc.c
++++ b/drivers/edac/octeon_edac-lmc.c
+@@ -254,6 +254,9 @@
+ 		mci->ctl_name = "octeon-lmc-err";
+ 		mci->edac_check = octeon_lmc_edac_poll;
+ 
++		/* Set 64-bit (8-byte) ECC grain to avoid WARN_ON_ONCE(!e->grain) in edac_mc */
++		mci->dimms[0]->grain = 8;
++
+ 		if (edac_mc_add_mc_with_groups(mci, octeon_dev_groups)) {
+ 			dev_err(&pdev->dev, "edac_mc_add_mc() failed\n");
+ 			edac_mc_free(mci);
+@@ -286,6 +289,9 @@
+ 		mci->ctl_name = "co_lmc_err";
+ 		mci->edac_check = octeon_lmc_edac_poll_o2;
+ 
++		/* Set 64-bit (8-byte) ECC grain to avoid WARN_ON_ONCE(!e->grain) in edac_mc */
++		mci->dimms[0]->grain = 8;
++
+ 		if (edac_mc_add_mc_with_groups(mci, octeon_dev_groups)) {
+ 			dev_err(&pdev->dev, "edac_mc_add_mc() failed\n");
+ 			edac_mc_free(mci);

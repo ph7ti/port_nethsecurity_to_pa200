@@ -1,0 +1,37 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: MIT
+
+START=95
+STOP=10
+USE_PROCD=1
+
+PROG=/usr/sbin/pa200-fancontrol
+
+is_pa200() {
+	grep -q "paloalto,pa-200" /proc/device-tree/compatible 2>/dev/null
+}
+
+start_service() {
+	is_pa200 || return 0
+	[ -d /sys/bus/i2c/devices/0-002c ] || return 0
+
+	config_load pa200_fan
+	local enabled
+	config_get_bool enabled main enabled 1
+	[ "$enabled" -eq 1 ] || return 0
+
+	procd_open_instance
+	procd_set_param command "$PROG"
+	procd_set_param respawn 3600 5 5
+	procd_set_param file /etc/config/pa200_fan
+	procd_close_instance
+}
+
+stop_service() {
+	[ -w /sys/bus/i2c/devices/0-002c/pwm2 ] && \
+		echo 240 > /sys/bus/i2c/devices/0-002c/pwm2 2>/dev/null
+}
+
+service_triggers() {
+	procd_add_reload_trigger "pa200_fan"
+}

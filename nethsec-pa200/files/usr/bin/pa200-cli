@@ -1,0 +1,175 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# pa200-cli — VyOS-like operational & inspection CLI for NethSecurity on PA-200
+
+set -u
+
+usage() {
+	cat <<'EOF'
+pa200-cli — VyOS-like Operational CLI for NethSecurity PA-200
+
+Usage:
+  pa200-cli show system          Hardware, CPU, RAM, uptime, kernel, NethSecurity version
+  pa200-cli show hardware        Temperatures, fans (W83792G/JC42), CPLD LEDs, PCIe/USB
+  pa200-cli show interfaces      Network interfaces, links, IP addresses & RX/TX counters
+  pa200-cli show ip route        Kernel routing table (+ FRR summary if running)
+  pa200-cli show bgp             FRR BGP summary (via vtysh)
+  pa200-cli show ospf            FRR OSPF neighbors & routes (via vtysh)
+  pa200-cli show firewall        Active nftables zones/counters summary
+  pa200-cli show vpn             WireGuard, OpenVPN & StrongSwan IPsec status
+  pa200-cli show services        Core NethSecurity, FRR, Snort3, Qosify, Netifyd & Fan status
+  pa200-cli show dpi             Netifyd passive DPI status & socket check
+  pa200-cli show qos             Qosify eBPF/CAKE status
+  pa200-cli configure-routing    Launch interactive FRR vtysh CLI (VyOS-style routing shell)
+  pa200-cli api <method> [args]  Run NethSecurity api-cli command
+
+Tip: Run 'vtysh' directly for full Cisco/VyOS-style BGP/OSPF/RIP/BFD configuration.
+EOF
+}
+
+show_system() {
+	echo "=== System Overview ==="
+	[ -r /etc/openwrt_release ] && . /etc/openwrt_release
+	echo "Model       : $(tr -d '\0' < /proc/device-tree/model 2>/dev/null || echo 'Palo Alto PA-200')"
+	echo "Distribution: ${DISTRIB_DESCRIPTION:-NethSecurity}"
+	echo "Kernel      : $(uname -srm)"
+	echo "Hostname    : $(uci -q get system.@system[0].hostname || hostname)"
+	echo "Uptime      : $(uptime)"
+	echo "CPUs Online : $(cat /sys/devices/system/cpu/online 2>/dev/null || nproc)"
+	echo ""
+	free -h
+	echo ""
+	df -h / /tmp 2>/dev/null
+}
+
+show_hardware() {
+	echo "=== Thermal & Fan Sensors ==="
+	if command -v sensors >/dev/null 2>&1; then
+		sensors
+	else
+		grep -H . /sys/class/hwmon/hwmon*/temp*_input /sys/class/hwmon/hwmon*/fan*_input 2>/dev/null || true
+	fi
+	echo ""
+	echo "=== PA-200 Front-Panel CPLD LEDs ==="
+	for led in /sys/class/leds/pa200:*; do
+		[ -d "$led" ] || continue
+		printf "  %-28s brightness=%s trigger=%s\n" \
+			"$(basename "$led")" \
+			"$(cat "$led/brightness" 2>/dev/null)" \
+			"$(sed -n 's/.*\[\(.*\)\].*/\1/p' "$led/trigger" 2>/dev/null)"
+	done
+	echo ""
+	echo "=== PCIe & USB Devices ==="
+	lspci 2>/dev/null || true
+	lsusb 2>/dev/null || true
+}
+
+show_interfaces() {
+	echo "=== Network Interfaces ==="
+	ip -br addr show
+	echo ""
+	for dev in mgmt0 lan0 lan1 lan2 lan3; do
+		[ -d "/sys/class/net/$dev" ] || continue
+		speed="$(cat "/sys/class/net/$dev/speed" 2>/dev/null || echo '?')"
+		oper="$(cat "/sys/class/net/$dev/operstate" 2>/dev/null || echo '?')"
+		mac="$(cat "/sys/class/net/$dev/address" 2>/dev/null || echo '?')"
+		printf "  %-8s state=%-6s speed=%-5s mac=%s\n" "$dev" "$oper" "${speed}Mb" "$mac"
+	done
+}
+
+show_routes() {
+	echo "=== IPv4 Routing Table ==="
+	ip -4 route show
+	echo ""
+	echo "=== IPv6 Routing Table ==="
+	ip -6 route show | head -n 20
+	if command -v vtysh >/dev/null 2>&1 && pgrep -x zebra >/dev/null 2>&1; then
+		echo ""
+		echo "=== FRR RIB Summary ==="
+		vtysh -c "show ip route summary" 2>/dev/null || true
+	fi
+}
+
+show_services() {
+	echo "=== Service Status ==="
+	for svc in nginx uwsgi ns-api-server rpcd firewall dnsmasq dropbear \
+	           pa200-fancontrol frr snort qosify netifyd dpireport \
+	           mwan3 banip adblock keepalived strongswan netdata rsyslog; do
+		if [ -x "/etc/init.d/$svc" ]; then
+			state="stopped"
+			case "$svc" in
+				frr)
+					pgrep -x zebra >/dev/null 2>&1 && state="running"
+					;;
+				firewall)
+					nft list tables 2>/dev/null | grep -q 'inet fw4' && state="active (fw4)"
+					;;
+				*)
+					/etc/init.d/"$svc" running >/dev/null 2>&1 && state="running"
+					;;
+			esac
+			enabled="disabled"
+			/etc/init.d/"$svc" enabled >/dev/null 2>&1 && enabled="enabled"
+			printf "  %-18s : %-12s (%s)\n" "$svc" "$state" "$enabled"
+		fi
+	done
+}
+
+show_vpn() {
+	echo "=== WireGuard ==="
+	wg show 2>/dev/null || echo "  (no active WireGuard interfaces)"
+	echo ""
+	echo "=== StrongSwan IPsec ==="
+	swanctl --list-sas 2>/dev/null || echo "  (no active IPsec SAs)"
+	echo ""
+	echo "=== OpenVPN Processes ==="
+	pgrep -af openvpn || echo "  (no active OpenVPN instances)"
+}
+
+case "${1:-}" in
+	show)
+		case "${2:-}" in
+			system)     show_system ;;
+			hardware)   show_hardware ;;
+			interfaces) show_interfaces ;;
+			ip)
+				if [ "${3:-}" = "route" ]; then
+					show_routes
+				else
+					usage
+				fi
+				;;
+			bgp)
+				vtysh -c "show bgp summary" 2>/dev/null || echo "FRR bgpd is not running. Enable bgpd=yes in /etc/frr/daemons."
+				;;
+			ospf)
+				vtysh -c "show ip ospf neighbor" 2>/dev/null || echo "FRR ospfd is not running. Enable ospfd=yes in /etc/frr/daemons."
+				;;
+			firewall)
+				nft list tables 2>/dev/null
+				echo "---"
+				uci show firewall | grep -E 'firewall\.@?[^.]+\.(name|network|input|output|forward|masq)=' | head -n 40
+				;;
+			vpn)        show_vpn ;;
+			services)   show_services ;;
+			dpi)
+				netifyd --status 2>/dev/null || pgrep -af netifyd || echo "netifyd is not running."
+				ls -la /var/run/netifyd/ 2>/dev/null || true
+				;;
+			qos)
+				qosify-status 2>/dev/null || tc -s qdisc show
+				;;
+			*)          usage ;;
+		esac
+		;;
+	configure-routing)
+		exec vtysh
+		;;
+	api)
+		shift
+		exec api-cli "$@"
+		;;
+	*)
+		usage
+		;;
+esac

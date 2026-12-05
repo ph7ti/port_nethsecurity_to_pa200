@@ -1,0 +1,9 @@
+work/
+release/
+.host-tools/
+*.log
+*.img
+*.img.gz
+*.tar.gz
+*.elf
+*.bin

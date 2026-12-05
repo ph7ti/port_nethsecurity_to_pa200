@@ -1,0 +1,121 @@
+  _   _      _   _     ____                       _ _
+ | \ | | ___| |_| |__ / ___|  ___  ___ _   _ _ __(_) |_ _   _
+ |  \| |/ _ \ __| '_ \\___ \ / _ \/ __| | | | '__| | __| | | |
+ | |\  |  __/ |_| | | |___) |  __/ (__| |_| | |  | | |_| |_| |
+ |_| \_|\___|\__|_| |_|____/ \___|\___|\__,_|_|  |_|\__|\__, |
+                                                        |___/
+ -------------------------------------------------------------
+  NethSecurity 8.7.2 (OpenWrt 24.10.5) — Palo Alto PA-200
+  Cavium OCTEON II CN6320 (Dual-Core MIPS64) | FRR + Snort3
+ -------------------------------------------------------------
+  Web UI   : https://192.168.1.1 (or :9090)
+  Routing  : vtysh (FRR BGP/OSPF/RIP/BFD) | Ops CLI: pa200-cli
+  API CLI  : api-cli | Hardware Sensors: sensors / pa200-fancontrol
+ -------------------------------------------------------------
+root@NethSec:~# pa200-cli show system
+=== System Overview ===
+Model       : Palo Alto Networks PA-200
+Distribution: NethSecurity 8.7.2-pa200 v24.10.5
+Kernel      : Linux 6.6.119 mips64
+Hostname    : NethSec
+Uptime      :  02:32:54 up 15 min,  load average: 0.82, 1.46, 1.10
+CPUs Online : 0-1
+
+              total        used        free      shared  buff/cache   available
+Mem:        8139056      216144     7775700       15188      147212     7827532
+Swap:             0           0           0
+
+Filesystem                Size      Used Available Use% Mounted on
+/dev/root                14.4G    260.9M     13.4G   2% /
+tmpfs                     3.9G     14.8M      3.9G   0% /tmp
+root@NethSec:~# pa200-cli show hardware
+=== Thermal & Fan Sensors ===
+jc42-i2c-0-19
+Adapter: OCTEON adapter
+temp1:        +46.5°C  (low  =  +0.0°C)                  ALARM (HIGH, CRIT)
+                       (high =  +0.0°C, hyst =  +0.0°C)
+                       (crit =  +0.0°C, hyst =  +0.0°C)
+
+w83792d-i2c-0-2c
+Adapter: OCTEON adapter
+in0:           1.01 V  (min =  +0.88 V, max =  +1.28 V)
+in1:           1.56 V  (min =  +0.88 V, max =  +1.28 V)  ALARM
+in2:           3.07 V  (min =  +0.00 V, max =  +4.08 V)
+in3:           2.99 V  (min =  +0.00 V, max =  +4.08 V)
+in4:           3.30 V  (min =  +0.00 V, max =  +4.08 V)
+in5:           2.51 V  (min =  +0.00 V, max =  +4.08 V)
+in6:           4.97 V  (min =  +0.00 V, max =  +6.12 V)
+in7:           4.92 V  (min =  +0.00 V, max =  +6.12 V)
+in8:          64.00 mV (min =  +0.00 V, max =  +4.08 V)
+fan1:           0 RPM  (min =    0 RPM, div = 8)
+fan2:        2678 RPM  (min =    0 RPM, div = 8)
+fan3:           0 RPM  (min =    0 RPM, div = 2)
+fan4:           0 RPM  (min =    0 RPM, div = 2)
+fan5:           0 RPM  (min =    0 RPM, div = 2)
+temp1:        +51.0°C  (high =  +0.0°C, hyst =  +0.0°C)
+temp2:         +2.0°C  (high = +80.0°C, hyst = +75.0°C)
+temp3:        -15.0°C  (high = +80.0°C, hyst = +75.0°C)
+intrusion0:  ALARM
+
+jc42-i2c-0-18
+Adapter: OCTEON adapter
+temp1:        +46.2°C  (low  =  +0.0°C)                  ALARM (HIGH, CRIT)
+                       (high =  +0.0°C, hyst =  +0.0°C)
+                       (crit =  +0.0°C, hyst =  +0.0°C)
+
+
+=== PA-200 Front-Panel CPLD LEDs ===
+  pa200:amber:ha               brightness=0 trigger=none
+  pa200:amber:status           brightness=0 trigger=none
+  pa200:amber:temp             brightness=0 trigger=none
+  pa200:green:alarm            brightness=0 trigger=none
+  pa200:green:fan              brightness=1 trigger=none
+  pa200:green:ha               brightness=0 trigger=none
+  pa200:green:power            brightness=1 trigger=none
+  pa200:green:status           brightness=1 trigger=none
+  pa200:green:temp             brightness=1 trigger=none
+  pa200:red:alarm              brightness=0 trigger=none
+  pa200:red:fan                brightness=0 trigger=none
+
+=== PCIe & USB Devices ===
+01:00.0 Network controller: Intel Corporation Centrino Advanced-N 6205 [Taylor Peak] (rev 34)
+02:00.0 Mass storage controller: Silicon Image, Inc. SiI 3132 Serial ATA Raid II Controller (rev 01)
+Bus 001 Device 001: ID 1d6b:0002 Linux 6.6.119 ehci_hcd EHCI Host Controller
+Bus 002 Device 001: ID 1d6b:0001 Linux 6.6.119 ohci_hcd Generic Platform OHCI controller
+root@NethSec:~# pa200-cli show services
+=== Service Status ===
+  nginx              : running   (enabled)
+  uwsgi              : running   (enabled)
+  ns-api-server      : running   (enabled)
+  rpcd               : running   (enabled)
+  firewall           : stopped   (enabled)
+  dnsmasq            : running   (enabled)
+  dropbear           : running   (enabled)
+  pa200-fancontrol   : running   (enabled)
+Syntax: /etc/init.d/frr [command]
+
+Available commands:
+	start           Start the service
+	stop            Stop the service
+	restart         Restart the service
+	reload          Reload configuration files (or restart if service does not implement reload)
+	enable          Enable service autostart
+	disable         Disable service autostart
+	enabled         Check if service is started on boot
+
+  frr                : running   (enabled)
+  snort              : stopped   (enabled)
+  qosify             : running   (enabled)
+  netifyd            : stopped   (enabled)
+  dpireport          : running   (enabled)
+  mwan3              : running   (enabled)
+  banip              : stopped   (enabled)
+  adblock            : stopped   (enabled)
+  keepalived         : stopped   (enabled)
+  netdata            : running   (enabled)
+  rsyslog            : running   (enabled)
+root@NethSec:~# vtysh 
+
+Hello, this is FRRouting (version 10.2.1).
+Copyright 1996-2005 Kunihiro Ishiguro, et al.
+

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+
+. /lib/functions/uci-defaults.sh
+
+board_config_update
+
+case "$(board_name)" in
+paloalto,pa-200)
+	ucidef_set_led_default "status_ok" "STATUS Green" "pa200:green:status" "1"
+	ucidef_set_led_default "status_boot" "STATUS Amber" "pa200:amber:status" "0"
+	;;
+esac
+
+board_config_flush
+
+exit 0

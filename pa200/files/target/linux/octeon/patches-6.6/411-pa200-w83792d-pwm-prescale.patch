@@ -1,0 +1,21 @@
+--- a/drivers/hwmon/w83792d.c
++++ b/drivers/hwmon/w83792d.c
+@@ -32,6 +32,7 @@
+ #include <linux/mutex.h>
+ #include <linux/sysfs.h>
+ #include <linux/jiffies.h>
++#include <linux/of.h>
+ 
+ /* Addresses to scan */
+ static const unsigned short normal_i2c[] = { 0x2c, 0x2d, 0x2e, 0x2f,
+@@ -1468,6 +1469,10 @@
+ 	w83792d_write_value(client, W83792D_REG_TEMP3_CONFIG,
+ 				temp3_cfg & 0xe6);
+ 
++	/* Palo Alto PA-200: use low-frequency PWM (~23 Hz) on FAN2 for 3-wire fan */
++	if (of_machine_is_compatible("paloalto,pa-200"))
++		w83792d_write_value(client, 0x82, 0xff);
++
+ 	/* Start monitoring */
+ 	w83792d_write_value(client, W83792D_REG_CONFIG,
+ 			    (w83792d_read_value(client,

@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+
+grep -q "paloalto,pa-200" /proc/device-tree/compatible 2>/dev/null || exit 0
+
+/etc/init.d/pa200-fancontrol enable
+
+# Protect custom PA-200 base-files (01_network, 01_leds, pa200-fancontrol) from opkg upgrade
+opkg flag hold base-files 2>/dev/null || true
+
+exit 0

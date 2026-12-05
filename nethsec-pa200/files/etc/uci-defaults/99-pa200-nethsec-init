@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# First-boot integration for NethSecurity 8.7.2 on Palo Alto Networks PA-200
+
+grep -q "paloalto,pa-200" /proc/device-tree/compatible 2>/dev/null || exit 0
+
+# 1. Enable PA-200 thermal fan controller daemon
+[ -x /etc/init.d/pa200-fancontrol ] && /etc/init.d/pa200-fancontrol enable
+
+# 2. Protect custom PA-200 base-files from accidental opkg overwrites
+opkg flag hold base-files 2>/dev/null || true
+
+# 3. Configure open-source netifyd (v4.4.7) for passive DPI + UNIX socket
+#    compatible with NethSecurity's dpireport (/var/run/netifyd/netifyd.sock)
+mkdir -p /var/run/netifyd /etc/netify.d /etc/netifyd
+if [ -f /etc/netifyd.conf ]; then
+	if ! grep -q '^listen_path\[0\]' /etc/netifyd.conf; then
+		cat <<'EOF' >> /etc/netifyd.conf
+
+[socket]
+listen_path[0] = /var/run/netifyd/netifyd.sock
+EOF
+	fi
+fi
+# Mirror open-source signature files so ns-dpi/ns-api find them in /etc/netifyd
+for f in netify-apps.conf netify-categories.json; do
+	if [ -f "/etc/netify.d/$f" ] && [ ! -e "/etc/netifyd/$f" ]; then
+		ln -sf "/etc/netify.d/$f" "/etc/netifyd/$f"
+	fi
+done
+
+# 4. Initialize FRR daemons config (zebra + staticd enabled; bgpd/ospfd/ripd/bfdd ready)
+if [ -f /etc/frr/daemons ]; then
+	sed -i -E 's|^zebra=.*|zebra=yes|; s|^staticd=.*|staticd=yes|' /etc/frr/daemons
+fi
+
+# 5. Set default hostname if still untouched OpenWrt
+if [ "$(uci -q get system.@system[0].hostname)" = "OpenWrt" ]; then
+	uci set system.@system[0].hostname="pa200-nethsec"
+	uci commit system
+fi
+
+exit 0

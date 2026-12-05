@@ -1,0 +1,218 @@
+--- a/arch/mips/cavium-octeon/setup.c
++++ b/arch/mips/cavium-octeon/setup.c
+@@ -727,6 +727,14 @@
+ 		cvmx_coremask_set64(&sysinfo->core_mask,
+ 				    octeon_bootinfo->core_mask);
+ 
++	/*
++	 * Some vendor U-Boot builds (e.g. Palo Alto PA-200) launch all cores
++	 * via octeon_boot_desc_ptr->core_mask while leaving bootinfo->ext_core_mask
++	 * or bootinfo->core_mask incomplete. Merge desc core_mask so SMP sees all cores.
++	 */
++	if (octeon_boot_desc_ptr->core_mask)
++		sysinfo->core_mask.coremask_bitmap[0] |= octeon_boot_desc_ptr->core_mask;
++
+ 	/* Some broken u-boot pass garbage in upper bits, clear them out */
+ 	if (!OCTEON_IS_MODEL(OCTEON_CN78XX))
+ 		for (i = 512; i < 1024; i++)
+--- a/arch/mips/cavium-octeon/octeon-platform.c
++++ b/arch/mips/cavium-octeon/octeon-platform.c
+@@ -13,6 +13,8 @@
+ #include <linux/of_fdt.h>
+ #include <linux/platform_device.h>
+ #include <linux/libfdt.h>
++#include <linux/leds.h>
++#include <linux/spinlock.h>
+ 
+ #include <asm/octeon/octeon.h>
+ #include <asm/octeon/cvmx-helper-board.h>
+@@ -1171,6 +1173,189 @@
+ 	return 0;
+ }
+ 
++/*
++ * Palo Alto PA-200 (MERLIN) Lattice LCMXO640C CPLD LED driver
++ * Mapped by U-Boot on Bootbus CS2 at physical 0x1b040000 (8-bit, 64 KiB).
++ * Only LED_CTRL0 (offset 3, bits 0..6) and LED_CTRL1 (offset 4, bits 0..3)
++ * are writable; RESET_CTRL (offset 2) and PW_SHUTDOWN (offset 6) stay RO.
++ */
++static void __iomem *pa200_cpld_base;
++static DEFINE_SPINLOCK(pa200_cpld_lock);
++
++#if IS_ENABLED(CONFIG_LEDS_CLASS)
++struct pa200_cpld_led {
++	struct led_classdev cdev;
++	u8 reg;
++	u8 mask;
++};
++
++static struct pa200_cpld_led pa200_leds[] = {
++	{ .cdev = { .name = "pa200:green:power"  }, .reg = 3, .mask = BIT(0) },
++	{ .cdev = { .name = "pa200:green:fan"    }, .reg = 3, .mask = BIT(1) },
++	{ .cdev = { .name = "pa200:red:fan"      }, .reg = 3, .mask = BIT(2) },
++	{ .cdev = { .name = "pa200:green:alarm"  }, .reg = 3, .mask = BIT(3) },
++	{ .cdev = { .name = "pa200:red:alarm"    }, .reg = 3, .mask = BIT(4) },
++	{ .cdev = { .name = "pa200:green:status" }, .reg = 3, .mask = BIT(5) },
++	{ .cdev = { .name = "pa200:amber:status" }, .reg = 3, .mask = BIT(6) },
++	{ .cdev = { .name = "pa200:green:ha"     }, .reg = 4, .mask = BIT(0) },
++	{ .cdev = { .name = "pa200:amber:ha"     }, .reg = 4, .mask = BIT(1) },
++	{ .cdev = { .name = "pa200:green:temp"   }, .reg = 4, .mask = BIT(2) },
++	{ .cdev = { .name = "pa200:amber:temp"   }, .reg = 4, .mask = BIT(3) },
++};
++
++static void pa200_cpld_led_set(struct led_classdev *cdev,
++			       enum led_brightness brightness)
++{
++	struct pa200_cpld_led *led =
++		container_of(cdev, struct pa200_cpld_led, cdev);
++	unsigned long flags;
++	u8 val;
++
++	spin_lock_irqsave(&pa200_cpld_lock, flags);
++	val = readb(pa200_cpld_base + led->reg);
++	if (brightness)
++		val |= led->mask;
++	else
++		val &= ~led->mask;
++	writeb(val, pa200_cpld_base + led->reg);
++	spin_unlock_irqrestore(&pa200_cpld_lock, flags);
++}
++
++static enum led_brightness pa200_cpld_led_get(struct led_classdev *cdev)
++{
++	struct pa200_cpld_led *led =
++		container_of(cdev, struct pa200_cpld_led, cdev);
++	u8 val = readb(pa200_cpld_base + led->reg);
++
++	return (val & led->mask) ? LED_ON : LED_OFF;
++}
++#endif
++
++static ssize_t pa200_cpld_regs_show(struct kobject *kobj,
++				    struct kobj_attribute *attr, char *buf)
++{
++	return sysfs_emit(buf,
++		"version=0x%02x pwd_good=0x%02x reset_ctrl=0x%02x "
++		"led_ctrl0=0x%02x led_ctrl1=0x%02x gpio_cav=0x%02x "
++		"pw_shutdown=0x%02x failsafe_notif=0x%02x failsafe_ctrl=0x%02x\n",
++		readb(pa200_cpld_base + 0), readb(pa200_cpld_base + 1),
++		readb(pa200_cpld_base + 2), readb(pa200_cpld_base + 3),
++		readb(pa200_cpld_base + 4), readb(pa200_cpld_base + 5),
++		readb(pa200_cpld_base + 6), readb(pa200_cpld_base + 7),
++		readb(pa200_cpld_base + 8));
++}
++
++static ssize_t pa200_cpld_led0_show(struct kobject *kobj,
++				    struct kobj_attribute *attr, char *buf)
++{
++	return sysfs_emit(buf, "0x%02x\n", readb(pa200_cpld_base + 3));
++}
++
++static ssize_t pa200_cpld_led0_store(struct kobject *kobj,
++				     struct kobj_attribute *attr,
++				     const char *buf, size_t count)
++{
++	unsigned long flags;
++	u8 val;
++
++	if (kstrtou8(buf, 0, &val))
++		return -EINVAL;
++	spin_lock_irqsave(&pa200_cpld_lock, flags);
++	writeb(val & 0x7f, pa200_cpld_base + 3);
++	spin_unlock_irqrestore(&pa200_cpld_lock, flags);
++	return count;
++}
++
++static ssize_t pa200_cpld_led1_show(struct kobject *kobj,
++				    struct kobj_attribute *attr, char *buf)
++{
++	return sysfs_emit(buf, "0x%02x\n", readb(pa200_cpld_base + 4));
++}
++
++static ssize_t pa200_cpld_led1_store(struct kobject *kobj,
++				     struct kobj_attribute *attr,
++				     const char *buf, size_t count)
++{
++	unsigned long flags;
++	u8 val;
++
++	if (kstrtou8(buf, 0, &val))
++		return -EINVAL;
++	spin_lock_irqsave(&pa200_cpld_lock, flags);
++	writeb(val & 0x0f, pa200_cpld_base + 4);
++	spin_unlock_irqrestore(&pa200_cpld_lock, flags);
++	return count;
++}
++
++static struct kobj_attribute pa200_cpld_regs_attr =
++	__ATTR(regs, 0444, pa200_cpld_regs_show, NULL);
++static struct kobj_attribute pa200_cpld_led0_attr =
++	__ATTR(led_ctrl0, 0644, pa200_cpld_led0_show, pa200_cpld_led0_store);
++static struct kobj_attribute pa200_cpld_led1_attr =
++	__ATTR(led_ctrl1, 0644, pa200_cpld_led1_show, pa200_cpld_led1_store);
++
++static struct attribute *pa200_cpld_attrs[] = {
++	&pa200_cpld_regs_attr.attr,
++	&pa200_cpld_led0_attr.attr,
++	&pa200_cpld_led1_attr.attr,
++	NULL,
++};
++
++static const struct attribute_group pa200_cpld_group = {
++	.attrs = pa200_cpld_attrs,
++};
++
++static int __init pa200_cpld_init(void)
++{
++	union cvmx_mio_boot_reg_cfgx cfg;
++	struct kobject *kobj;
++	unsigned long base;
++	u8 ver;
++#if IS_ENABLED(CONFIG_LEDS_CLASS)
++	int i, ret;
++#endif
++
++	if (!of_machine_is_compatible("paloalto,pa-200"))
++		return 0;
++
++	cfg.u64 = cvmx_read_csr(CVMX_MIO_BOOT_REG_CFGX(2));
++	if (!cfg.s.en)
++		return 0;
++
++	base = (unsigned long)cfg.s.base << 16;
++	pa200_cpld_base = ioremap(base, 0x100);
++	if (!pa200_cpld_base)
++		return -ENOMEM;
++
++	ver = readb(pa200_cpld_base + 0);
++	/* Boot state: PWR green (bit 0) + STATUS amber (bit 6) until userspace ready */
++	writeb(0x41, pa200_cpld_base + 3);
++	writeb(0x00, pa200_cpld_base + 4);
++
++	pr_info("PA-200 MERLIN CPLD at 0x%lx (version=0x%02x)\n", base, ver);
++
++#if IS_ENABLED(CONFIG_LEDS_CLASS)
++	for (i = 0; i < ARRAY_SIZE(pa200_leds); i++) {
++		pa200_leds[i].cdev.max_brightness = 1;
++		pa200_leds[i].cdev.brightness_set = pa200_cpld_led_set;
++		pa200_leds[i].cdev.brightness_get = pa200_cpld_led_get;
++		pa200_leds[i].cdev.brightness =
++			pa200_cpld_led_get(&pa200_leds[i].cdev);
++		ret = led_classdev_register(NULL, &pa200_leds[i].cdev);
++		if (ret)
++			pr_warn("PA-200 CPLD: failed to register LED %s: %d\n",
++				pa200_leds[i].cdev.name, ret);
++	}
++#endif
++
++	kobj = kobject_create_and_add("pa200_cpld", kernel_kobj);
++	if (!kobj)
++		return -ENOMEM;
++
++	return sysfs_create_group(kobj, &pa200_cpld_group);
++}
++late_initcall(pa200_cpld_init);
++
+ static int __init octeon_publish_devices(void)
+ {
+ 	return of_platform_populate(NULL, octeon_ids, NULL, NULL);

@@ -1,0 +1,277 @@
+#!/bin/sh
+# Thermal dual-fan speed & health LED controller for Palo Alto Networks PA-200
+# - FAN2 (primary, Q10): Winbond W83792G PWM2 (PWM mode, reg 0x82=0xff ~23 Hz, 2720-4115 RPM)
+# - FAN1 (auxiliary header, Q23): Winbond W83792G PWM1 (DC mode, pwm1_mode=0, ON/OFF ~4100 RPM)
+# - CPLD LEDs: FAN (green/red), TEMP (green/amber), ALARM (red)
+# SPDX-License-Identifier: MIT
+
+. /lib/functions.sh
+
+HWMON="/sys/bus/i2c/devices/0-002c"
+PWM_FILE="$HWMON/pwm2"
+PWM_MODE="$HWMON/pwm2_mode"
+FAN_DIV="$HWMON/fan2_div"
+FAN_RPM="$HWMON/fan2_input"
+PWM1_FILE="$HWMON/pwm1"
+PWM1_MODE="$HWMON/pwm1_mode"
+FAN1_DIV="$HWMON/fan1_div"
+FAN1_RPM="$HWMON/fan1_input"
+CPU_TEMP="$HWMON/temp1_input"
+LED_BASE="/sys/class/leds"
+
+MODE="auto"
+POLL_INTERVAL=5
+HYSTERESIS=2
+DIMM_OFFSET=6
+PWM_MIN=16
+TEMP_LOW=53
+TEMP_WARM=57
+TEMP_MED=61
+TEMP_HIGH=65
+TEMP_CRIT=69
+FAN1_MODE="auto"
+FAN1_ON_TEMP=55
+
+load_config() {
+	config_load pa200_fan
+	config_get MODE main mode "auto"
+	config_get POLL_INTERVAL main poll_interval "5"
+	config_get HYSTERESIS main hysteresis "2"
+	config_get DIMM_OFFSET main dimm_offset "6"
+	config_get PWM_MIN main pwm_min "16"
+	config_get TEMP_LOW main temp_low "53"
+	config_get TEMP_WARM main temp_warm "57"
+	config_get TEMP_MED main temp_med "61"
+	config_get TEMP_HIGH main temp_high "65"
+	config_get TEMP_CRIT main temp_crit "69"
+	config_get FAN1_MODE main fan1_mode "auto"
+	config_get FAN1_ON_TEMP main fan1_on_temp "55"
+
+	[ "$POLL_INTERVAL" -ge 1 ] 2>/dev/null || POLL_INTERVAL=5
+	[ "$PWM_MIN" -ge 16 ] 2>/dev/null || PWM_MIN=16
+	[ "$PWM_MIN" -le 240 ] 2>/dev/null || PWM_MIN=240
+}
+
+set_led() {
+	local path="$LED_BASE/$1/brightness"
+	[ -w "$path" ] && echo "$2" > "$path" 2>/dev/null
+}
+
+update_health_leds() {
+	local temp="$1"
+	local rpm fan_fail=0 temp_crit=0
+
+	[ -d "$LED_BASE/pa200:green:fan" ] || return 0
+
+	rpm=$(cat "$FAN_RPM" 2>/dev/null)
+	[ -n "$rpm" ] || rpm=0
+
+	if [ "$rpm" -lt 1000 ]; then
+		fan_fail=1
+		set_led "pa200:green:fan" 0
+		set_led "pa200:red:fan" 1
+	else
+		set_led "pa200:green:fan" 1
+		set_led "pa200:red:fan" 0
+	fi
+
+	if [ "$temp" -ge "$TEMP_HIGH" ]; then
+		set_led "pa200:green:temp" 0
+		set_led "pa200:amber:temp" 1
+	else
+		set_led "pa200:green:temp" 1
+		set_led "pa200:amber:temp" 0
+	fi
+
+	[ "$temp" -ge "$TEMP_CRIT" ] && temp_crit=1
+
+	if [ "$fan_fail" -eq 1 ] || [ "$temp_crit" -eq 1 ]; then
+		set_led "pa200:red:alarm" 1
+	else
+		set_led "pa200:red:alarm" 0
+	fi
+}
+
+set_failsafe() {
+	[ -w "$PWM_FILE" ] && echo 240 > "$PWM_FILE" 2>/dev/null
+	[ -w "$PWM1_MODE" ] && echo 0 > "$PWM1_MODE" 2>/dev/null
+	[ -w "$PWM1_FILE" ] && echo 240 > "$PWM1_FILE" 2>/dev/null
+}
+
+trap 'set_failsafe; exit 0' INT TERM HUP
+trap 'set_failsafe' EXIT
+
+init_hw() {
+	[ -d "$HWMON" ] || {
+		logger -t pa200-fancontrol "W83792G hwmon not found at $HWMON"
+		exit 1
+	}
+
+	# Ensure tachometer divisor=8 on both FAN1 and FAN2 for accurate RPM reading
+	[ -w "$FAN_DIV" ] && echo 8 > "$FAN_DIV" 2>/dev/null
+	[ -w "$FAN1_DIV" ] && echo 8 > "$FAN1_DIV" 2>/dev/null
+
+	# Primary FAN2: PWM mode (bit 7 = 1 in reg 0x83) with low-freq prescale (reg 0x82 = 0xff)
+	[ -w "$PWM_MODE" ] && echo 1 > "$PWM_MODE" 2>/dev/null
+	if command -v i2cset >/dev/null 2>&1; then
+		i2cset -f -y 0 0x2c 0x82 0xff 2>/dev/null
+	fi
+
+	# Auxiliary FAN1 (2nd header near DIMM J10): requires DC mode (bit 7 = 0 in reg 0x81)
+	[ -w "$PWM1_MODE" ] && echo 0 > "$PWM1_MODE" 2>/dev/null
+}
+
+read_max_temp_c() {
+	local raw cpu_c max_c h name d_raw d_c
+
+	raw=$(cat "$CPU_TEMP" 2>/dev/null)
+	if [ -z "$raw" ]; then
+		echo 99
+		return
+	fi
+	cpu_c=$((raw / 1000))
+	max_c=$cpu_c
+
+	# Include DDR3 DIMM jc42 thermal sensors with configurable offset
+	for h in /sys/class/hwmon/hwmon*; do
+		[ -r "$h/name" ] || continue
+		name=$(cat "$h/name" 2>/dev/null)
+		[ "$name" = "jc42" ] || continue
+		d_raw=$(cat "$h/temp1_input" 2>/dev/null)
+		[ -n "$d_raw" ] || continue
+		d_c=$(( (d_raw / 1000) + DIMM_OFFSET ))
+		[ "$d_c" -gt "$max_c" ] && max_c=$d_c
+	done
+
+	echo "$max_c"
+}
+
+# Primary FAN2 state (levels 0..5) & Auxiliary FAN1 state (0=off, 1=on)
+CUR_LEVEL=5
+CUR_PWM=240
+CUR_FAN1=-1
+
+calc_level() {
+	local temp="$1"
+	local target=0
+
+	if [ "$temp" -ge "$TEMP_CRIT" ]; then
+		target=5
+	elif [ "$temp" -ge "$TEMP_HIGH" ]; then
+		target=4
+	elif [ "$temp" -ge "$TEMP_MED" ]; then
+		target=3
+	elif [ "$temp" -ge "$TEMP_WARM" ]; then
+		target=2
+	elif [ "$temp" -ge "$TEMP_LOW" ]; then
+		target=1
+	else
+		target=0
+	fi
+
+	# Step up immediately; require HYSTERESIS deg C margin to step down
+	if [ "$target" -lt "$CUR_LEVEL" ]; then
+		local thresh
+		case "$CUR_LEVEL" in
+			5) thresh=$((TEMP_CRIT - HYSTERESIS)) ;;
+			4) thresh=$((TEMP_HIGH - HYSTERESIS)) ;;
+			3) thresh=$((TEMP_MED  - HYSTERESIS)) ;;
+			2) thresh=$((TEMP_WARM - HYSTERESIS)) ;;
+			1) thresh=$((TEMP_LOW  - HYSTERESIS)) ;;
+			*) thresh=0 ;;
+		esac
+		if [ "$temp" -gt "$thresh" ]; then
+			target=$CUR_LEVEL
+		else
+			target=$((CUR_LEVEL - 1))
+		fi
+	fi
+
+	echo "$target"
+}
+
+level_to_pwm() {
+	case "$1" in
+		0) echo "$PWM_MIN" ;;
+		1) echo 32 ;;
+		2) echo 64 ;;
+		3) echo 112 ;;
+		4) echo 160 ;;
+		*) echo 240 ;;
+	esac
+}
+
+update_fan1() {
+	local temp="$1"
+	local target=0
+
+	case "$FAN1_MODE" in
+		always)
+			target=1
+			;;
+		off)
+			[ "$temp" -ge "$TEMP_CRIT" ] && target=1 || target=0
+			;;
+		*)
+			if [ "$MODE" = "full" ] || [ "$temp" -ge "$FAN1_ON_TEMP" ]; then
+				target=1
+			elif [ "$CUR_FAN1" -eq 1 ] && [ "$temp" -gt $((FAN1_ON_TEMP - HYSTERESIS - 1)) ]; then
+				target=1
+			else
+				target=0
+			fi
+			;;
+	esac
+
+	if [ "$target" != "$CUR_FAN1" ]; then
+		[ -w "$PWM1_MODE" ] && echo 0 > "$PWM1_MODE" 2>/dev/null
+		if [ "$target" -eq 1 ]; then
+			echo 240 > "$PWM1_FILE" 2>/dev/null
+		else
+			echo 0 > "$PWM1_FILE" 2>/dev/null
+		fi
+		CUR_FAN1="$target"
+	fi
+}
+
+load_config
+init_hw
+
+logger -t pa200-fancontrol "Started (mode=$MODE, fan1_mode=$FAN1_MODE, poll=${POLL_INTERVAL}s, hyst=${HYSTERESIS}C)"
+
+while :; do
+	temp=$(read_max_temp_c)
+
+	case "$MODE" in
+		full)
+			new_level=5
+			new_pwm=240
+			;;
+		quiet)
+			if [ "$temp" -ge "$TEMP_CRIT" ]; then
+				new_level=5
+				new_pwm=240
+			elif [ "$temp" -ge "$TEMP_HIGH" ]; then
+				new_level=3
+				new_pwm=112
+			else
+				new_level=0
+				new_pwm=$PWM_MIN
+			fi
+			;;
+		*)
+			new_level=$(calc_level "$temp")
+			new_pwm=$(level_to_pwm "$new_level")
+			;;
+	esac
+
+	if [ "$new_pwm" != "$CUR_PWM" ] || [ "$new_level" != "$CUR_LEVEL" ]; then
+		echo "$new_pwm" > "$PWM_FILE" 2>/dev/null
+		CUR_LEVEL="$new_level"
+		CUR_PWM="$new_pwm"
+	fi
+
+	update_fan1 "$temp"
+	update_health_leds "$temp"
+	sleep "$POLL_INTERVAL"
+done
