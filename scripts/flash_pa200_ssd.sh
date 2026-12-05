@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Prepare and flash a SATA SSD for the Palo Alto Networks PA-200 with
-# NethSecurity 8.7.2 (OpenWrt 24.10.5).
+# NethSecurity 8.8.1 (OpenWrt 25.12.5).
 #
 # Zero-brick partition layout (does NOT touch the stock 8 MiB U-Boot NOR flash):
 #   Partition 1 (/dev/sdX1): 128 MiB classic ext3 (128B inodes, no extents/64bit/metadata_csum)

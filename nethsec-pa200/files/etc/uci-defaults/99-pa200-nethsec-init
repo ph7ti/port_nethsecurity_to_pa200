@@ -7,8 +7,8 @@ grep -q "paloalto,pa-200" /proc/device-tree/compatible 2>/dev/null || exit 0
 # 1. Enable PA-200 thermal fan controller daemon
 [ -x /etc/init.d/pa200-fancontrol ] && /etc/init.d/pa200-fancontrol enable
 
-# 2. Protect custom PA-200 base-files from accidental opkg overwrites
-opkg flag hold base-files 2>/dev/null || true
+# 2. Protect custom PA-200 base-files on opkg-based builds (no-op on apk/OpenWrt 25.12)
+command -v opkg >/dev/null 2>&1 && opkg flag hold base-files 2>/dev/null || true
 
 # 3. Configure open-source netifyd (v4.4.7) for passive DPI + UNIX socket
 #    compatible with NethSecurity's dpireport (/var/run/netifyd/netifyd.sock)

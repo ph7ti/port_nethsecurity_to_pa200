@@ -93,8 +93,9 @@ show_routes() {
 show_services() {
 	echo "=== Service Status ==="
 	for svc in nginx uwsgi ns-api-server rpcd firewall dnsmasq dropbear \
-	           pa200-fancontrol frr snort qosify netifyd dpireport \
-	           mwan3 banip adblock keepalived strongswan netdata rsyslog; do
+	           pa200-fancontrol frr snort qosify netifyd ns-flows \
+	           telegraf victoria-metrics mwan3 banip adblock keepalived \
+	           strongswan netdata rsyslog; do
 		if [ -x "/etc/init.d/$svc" ]; then
 			state="stopped"
 			case "$svc" in

@@ -2,7 +2,7 @@
 
 > **Idiomas:** [English](../en/GUIDE.md) | **Português** | [Español](../es/GUIA.md) | [Voltar ao README](../../README.md)
 
-Este guia mostra todas as etapas para transformar um **Palo Alto Networks PA-200** em um firewall enterprise **NethSecurity 8.7.2 (OpenWrt 24.10.5)** com roteamento dinâmico **FRR ("VyOS-like")** — desde a abertura do chassi metálico até o acesso à interface Web, uso do `vtysh`/`pa200-cli` e retorno seguro ao PAN-OS original.
+Este guia mostra todas as etapas para transformar um **Palo Alto Networks PA-200** em um firewall enterprise **NethSecurity 8.8.1 (OpenWrt 25.12.5 / Linux 6.12)** com roteamento dinâmico **FRR ("VyOS-like")** — desde a abertura do chassi metálico até o acesso à interface Web, uso do `vtysh`/`pa200-cli` e retorno seguro ao PAN-OS original.
 
 ---
 
@@ -60,10 +60,10 @@ cd port_nethsecurity_to_pa200
 ```
 
 ### Opção A — Baixar Binários Pré-compilados (Recomendado)
-1. Acesse a página de [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) (`v0.1.0`).
+1. Acesse a página de [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) (`v0.2.0`).
 2. Baixe os arquivos abaixo para a pasta `./release/`:
-   * `nethsecurity-8.7.2-octeon-generic-paloalto_pa200-vmlinux.elf`
-   * `nethsecurity-8.7.2-octeon-generic-paloalto_pa200-rootfs.tar.gz`
+   * `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-vmlinux.elf`
+   * `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-rootfs.tar.gz`
    * `SHA256SUMS`
 3. Valide a integridade:
    ```bash
@@ -79,7 +79,7 @@ sudo apt update && sudo apt install -y \
   libssl-dev python3-setuptools rsync swig unzip zlib1g-dev file \
   wget curl zstd xz-utils
 
-# Compilar a imagem completa (NethSecurity 8.7.2 + FRR + Snort3 + Qosify + Netifyd)
+# Compilar a imagem completa (NethSecurity 8.8.1 + FRR + Snort3 + Qosify + Netifyd)
 make build
 
 # Opcional: customizar pacotes antes de compilar
@@ -184,9 +184,9 @@ uci commit ns-ui
 
 ### 4. Controle Térmico Dual-Fan (`pa200-fancontrol`)
 ```sh
-uci set pa200_fan.main.mode='auto'        # Cooler primário FAN2: auto | quiet | full
-uci set pa200_fan.main.fan1_mode='auto'   # Cooler auxiliar FAN1 (modo DC): auto | always | off
-uci set pa200_fan.main.fan1_on_temp='55'  # Temperatura (°C) de acionamento do FAN1
+uci set pa200_fan.main.mode='auto'          # Cooler primário FAN2: auto | quiet | full
+uci set pa200_fan.main.fan1_mode='always'   # Cooler auxiliar FAN1 (modo DC, padrão: always): always | auto | off
+uci set pa200_fan.main.fan1_on_temp='55'    # Temperatura (°C) de acionamento quando fan1_mode='auto'
 uci commit pa200_fan
 /etc/init.d/pa200-fancontrol restart
 ```

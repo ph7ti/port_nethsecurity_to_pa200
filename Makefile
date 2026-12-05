@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# NethSecurity 8.7.2 (OpenWrt 24.10.5) for Palo Alto Networks PA-200
+# NethSecurity 8.8.1 (OpenWrt 25.12.5) for Palo Alto Networks PA-200
 
 SHELL := /usr/bin/env bash
 RAM   ?= auto
@@ -8,11 +8,11 @@ DEV   ?=
 .PHONY: help check-deps prepare build menuconfig package flash clean
 
 help:
-	@echo "NethSecurity 8.7.2 (OpenWrt 24.10.5) — Palo Alto Networks PA-200"
+	@echo "NethSecurity 8.8.1 (OpenWrt 25.12.5 / Linux 6.12) — Palo Alto Networks PA-200"
 	@echo ""
 	@echo "Targets:"
 	@echo "  make check-deps            Verify host build dependencies"
-	@echo "  make prepare               Clone OpenWrt 24.10.5 + NethSecurity 8.7.2, apply patches & configure"
+	@echo "  make prepare               Clone OpenWrt 25.12.5 + NethSecurity 8.8.1, apply patches & configure"
 	@echo "  make build [RAM=auto|4|8]  Full build and release packaging (default RAM=auto)"
 	@echo "  make menuconfig            Prepare and open OpenWrt menuconfig"
 	@echo "  make package               Collect compiled binaries into ./release/"

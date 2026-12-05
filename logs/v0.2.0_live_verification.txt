@@ -1,0 +1,146 @@
+# Palo Alto PA-200 — NethSecurity 8.8.1 (v0.2.0) Live Hardware Verification
+# Captured: 2026-12-05T22:08:33.349752+00:00
+
+=== system.board ===
+{
+  "board_name": "paloalto,pa-200",
+  "hostname": "NethSec",
+  "kernel": "6.12.94",
+  "model": "Palo Alto Networks PA-200",
+  "release": {
+    "builddate": "1782737960",
+    "description": "NethSecurity 8.8.1-pa200 v25.12.5",
+    "distribution": "NethSecurity",
+    "firmware_url": "https://downloads.openwrt.org/",
+    "revision": "r33051-f5dae5ece4",
+    "target": "octeon/generic",
+    "version": "8.8.1-pa200"
+  },
+  "rootfs_type": "ext4",
+  "system": "UBNT_E220 (CN6220p2.2-800-AAP)"
+}
+
+=== ns.dashboard.system-info ===
+{
+  "result": {
+    "hardware": "Palo Alto Networks PA-200\u0000",
+    "hostname": "NethSec",
+    "load": [
+      0.54150390625,
+      0.333984375,
+      0.2626953125
+    ],
+    "memory": {
+      "mem_available": 8036036608,
+      "mem_total": 8334413824
+    },
+    "storage": {
+      "/": {
+        "available_bytes": 14337146880,
+        "used_bytes": 298311680
+      },
+      "/mnt/data": {
+        "available_bytes": 0,
+        "used_bytes": 0
+      },
+      "tmpfs": {
+        "available_bytes": 4164390912,
+        "used_bytes": 2813952
+      }
+    },
+    "uptime": 10693.58,
+    "version": {
+      "arch": "mips64_octeonplus",
+      "release": "NethSecurity 8.8.1 pa200"
+    }
+  }
+}
+
+=== ns.netifyd.status ===
+{
+  "enabled": false,
+  "uuid": "YQ-MU-FC-B9"
+}
+
+=== pa200_fan UCI ===
+{
+  "values": {
+    "main": {
+      ".anonymous": false,
+      ".index": 0,
+      ".name": "main",
+      ".type": "fan",
+      "dimm_offset": "6",
+      "enabled": "1",
+      "fan1_mode": "always",
+      "fan1_on_temp": "55",
+      "hysteresis": "2",
+      "mode": "auto",
+      "poll_interval": "5",
+      "pwm_min": "16",
+      "temp_crit": "69",
+      "temp_high": "65",
+      "temp_low": "53",
+      "temp_med": "61",
+      "temp_warm": "57"
+    }
+  }
+}
+
+=== ns.devices.list-devices (PA-200 physical ports + bridge) ===
+  mgmt0    iface=-      up=False speed=  None mac=b4:0c:25:38:e5:00 ips=[]
+  lan0     iface=wan    up=True  speed=  1000 mac=b4:0c:25:38:e5:01 ips=[{'address': '192.168.0.131/24', 'broadcast': '192.168.0.255'}]
+  lan1     iface=-      up=False speed=  None mac=b4:0c:25:38:e5:02 ips=[]
+  lan2     iface=-      up=False speed=  None mac=b4:0c:25:38:e5:03 ips=[]
+  lan3     iface=-      up=True  speed=  None mac=b4:0c:25:38:e5:04 ips=[]
+  br-lan   iface=lan    up=True  speed=   100 mac=b4:0c:25:38:e5:00 ips=[{'address': '192.168.1.1/24', 'broadcast': '192.168.1.255'}]
+
+=== Service Status ===
+  ns-api-server     : ok
+  nginx             : ok
+  uwsgi             : ok
+  dropbear          : ok
+  dnsmasq           : ok
+  mwan3             : ok
+  rsyslog           : ok
+  telegraf          : ok
+  victoria-metrics  : ok
+  qosify            : ok
+  netifyd           : ok
+  frr               : ok
+  pa200-fancontrol  : ok
+  snort             : disabled
+  banip             : disabled
+  adblock           : disabled
+
+=== Key Boot / Service Syslog Excerpts ===
+--- pa200-fancontrol ---
+  Dec  5 19:09:10 NethSec pa200-fancontrol: Started (mode=auto, fan1_mode=always, poll=5s, hyst=2C)
+--- VictoriaMetrics ---
+  Dec  5 19:09:18 NethSec victoria-metrics[7786]: 2026-12-05T19:09:18.201Z#011info#011VictoriaMetrics/app/victoria-metrics/main.go:102#011started VictoriaMetrics in 0.297 seconds
+  Dec  5 19:09:18 NethSec victoria-metrics[7786]: 2026-12-05T19:09:18.205Z#011info#011VictoriaMetrics/lib/httpserver/httpserver.go:148#011started server at http://127.0.0.1:8428/
+  Dec  5 19:09:18 NethSec victoria-metrics[7786]: 2026-12-05T19:09:18.205Z#011info#011VictoriaMetrics/lib/httpserver/httpserver.go:150#011pprof handlers are exposed at http://127.0.0.1:8428/debug/pprof/
+  Dec  5 19:09:33 NethSec vmalert[6871]: 2026-12-05T19:09:33.697Z#011info#011VictoriaMetrics/app/vmalert/rule/group.go:539#011group "host_and_hardware" started; interval=5m0s; eval_offset=<nil>; concurrency=1
+  Dec  5 19:09:33 NethSec victoria-metrics[7786]: 2026-12-05T19:09:33.720Z#011info#011VictoriaMetrics/app/vmselect/querystats/querystats.go:72#011enabled query stats tracking at `/api/v1/status/top_queries` with -search.queryStats.lastQueriesCount=20000, -search.queryStats.minQueryDuration=1ms, -search.queryStats.minQueryMemoryUsage=1024
+  Dec  5 19:09:36 NethSec vmalert[6871]: 2026-12-05T19:09:36.474Z#011info#011VictoriaMetrics/app/vmalert/rule/group.go:539#011group "ha" started; interval=1m0s; eval_offset=<nil>; concurrency=1
+  Dec  5 19:10:10 NethSec vmalert[6871]: 2026-12-05T19:10:10.924Z#011info#011VictoriaMetrics/app/vmalert/rule/group.go:539#011group "services" started; interval=5m0s; eval_offset=<nil>; concurrency=1
+  Dec  5 19:12:42 NethSec vmalert[6871]: 2026-12-05T19:12:42.173Z#011info#011VictoriaMetrics/app/vmalert/rule/group.go:539#011group "storage" started; interval=5m0s; eval_offset=<nil>; concurrency=1
+--- Linux version ---
+  Dec  5 19:08:46 NethSec kernel: Linux version 6.12.94 (raph@bob-os) (mips64-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r33051-f5dae5ece4) 14.3.0, GNU ld (GNU Binutils) 2.44) #0 SMP Mon Jun 29 12:59:20 2026
+  Dec  5 19:08:46 NethSec kernel: Loading modules backported from Linux version v6.18.26-0-g1fe060681
+--- smp: ---
+  Dec  5 19:08:46 NethSec kernel: smp: Bringing up secondary CPUs ...
+  Dec  5 19:08:46 NethSec kernel: smp: Brought up 1 node, 2 CPUs
+--- edac ---
+  Dec  5 19:08:46 NethSec kernel: EDAC DEVICE0: Giving out device to module octeon-cpu controller cache: DEV octeon_pc_edac (INTERRUPT)
+  Dec  5 19:08:46 NethSec kernel: EDAC DEVICE1: Giving out device to module octeon-l2c controller octeon_l2c_err: DEV octeon_l2c_edac (POLLED)
+  Dec  5 19:08:46 NethSec kernel: EDAC MC0: Giving out device to module octeon-lmc controller co_lmc_err: DEV octeon_lmc_edac.0 (POLLED)
+--- w83792d ---
+  Dec  5 19:08:46 NethSec kernel: w83792d 0-002c: hwmon_device_register() is deprecated. Please convert the driver to use hwmon_device_register_with_info().
+--- promiscuous ---
+  Dec  5 19:08:51 NethSec kernel: octeon_mgmt 1070000100000.ethernet mgmt0: entered promiscuous mode
+  Dec  5 19:08:52 NethSec kernel: octeon_ethernet 11800a0000000.pip lan1: entered promiscuous mode
+  Dec  5 19:08:52 NethSec kernel: octeon_ethernet 11800a0000000.pip lan2: entered promiscuous mode
+  Dec  5 19:08:53 NethSec kernel: octeon_ethernet 11800a0000000.pip lan3: entered promiscuous mode
+  Dec  5 19:08:57 NethSec kernel: br-lan: entered promiscuous mode
+  Dec  5 19:08:57 NethSec kernel: octeon_ethernet 11800a0000000.pip lan0: entered promiscuous mode

@@ -1,8 +1,8 @@
 diff --git a/target/linux/octeon/base-files/etc/board.d/01_network b/target/linux/octeon/base-files/etc/board.d/01_network
-index 2443c90..38ef978 100644
+index 10af4e8..9c57cc0 100644
 --- a/target/linux/octeon/base-files/etc/board.d/01_network
 +++ b/target/linux/octeon/base-files/etc/board.d/01_network
-@@ -20,6 +20,9 @@ ubnt,edgerouter-6p)
+@@ -21,6 +21,9 @@ ubnt,edgerouter-6p)
  cisco,vedge1000)
  	ucidef_set_interfaces_lan_wan "mgmt0" "lan0"
  	;;
@@ -13,7 +13,7 @@ index 2443c90..38ef978 100644
  	ucidef_set_interfaces_lan_wan "eth0" "eth1"
  	;;
 diff --git a/target/linux/octeon/base-files/lib/preinit/01_sysinfo b/target/linux/octeon/base-files/lib/preinit/01_sysinfo
-index 923e382..ba0eab3 100644
+index 53ac1fe..da8a456 100644
 --- a/target/linux/octeon/base-files/lib/preinit/01_sysinfo
 +++ b/target/linux/octeon/base-files/lib/preinit/01_sysinfo
 @@ -9,7 +9,8 @@ do_sysinfo_octeon() {
@@ -27,7 +27,7 @@ index 923e382..ba0eab3 100644
  	esac
  
 diff --git a/target/linux/octeon/base-files/lib/upgrade/platform.sh b/target/linux/octeon/base-files/lib/upgrade/platform.sh
-index b8a8567..2971ca3 100755
+index 62f97e8..1ce7473 100755
 --- a/target/linux/octeon/base-files/lib/upgrade/platform.sh
 +++ b/target/linux/octeon/base-files/lib/upgrade/platform.sh
 @@ -62,6 +62,9 @@ platform_copy_config() {
@@ -98,7 +98,7 @@ index b8a8567..2971ca3 100755
 @@ -133,7 +144,8 @@ platform_do_upgrade() {
  		kernel=/dev/mmcblk0p1
  		;;
- 	erlite|\
+ 	ubnt,erlite|\
 -	ubnt,usg)
 +	ubnt,usg|\
 +	paloalto,pa-200)
@@ -106,8 +106,8 @@ index b8a8567..2971ca3 100755
  		;;
  	itus,shield-router)
 @@ -166,7 +178,8 @@ platform_check_image() {
- 	ubnt,edgerouter-4 | \
  	ubnt,edgerouter-6p | \
+ 	ubnt,erlite | \
  	ubnt,usg | \
 -	cisco,vedge1000)
 +	cisco,vedge1000 | \
@@ -115,10 +115,10 @@ index b8a8567..2971ca3 100755
  		local kernel_length=$(tar xf $tar_file $board_dir/kernel -O | wc -c 2> /dev/null)
  		local rootfs_length=$(tar xf $tar_file $board_dir/root -O | wc -c 2> /dev/null)
  		[ "$kernel_length" = 0 -o "$rootfs_length" = 0 ] && {
-diff --git a/target/linux/octeon/config-6.6 b/target/linux/octeon/config-6.6
-index 5cae2a8..bbd0b4e 100644
---- a/target/linux/octeon/config-6.6
-+++ b/target/linux/octeon/config-6.6
+diff --git a/target/linux/octeon/config-6.12 b/target/linux/octeon/config-6.12
+index 563388d..34ffb96 100644
+--- a/target/linux/octeon/config-6.12
++++ b/target/linux/octeon/config-6.12
 @@ -11,9 +11,11 @@ CONFIG_ARCH_SPARSEMEM_ENABLE=y
  CONFIG_ARCH_SUSPEND_POSSIBLE=y
  CONFIG_AT803X_PHY=y
@@ -131,7 +131,7 @@ index 5cae2a8..bbd0b4e 100644
  CONFIG_BUFFER_HEAD=y
  CONFIG_BUILTIN_DTB=y
  CONFIG_CAVIUM_CN63XXP1=y
-@@ -114,11 +116,12 @@ CONFIG_HAS_DMA=y
+@@ -117,11 +119,12 @@ CONFIG_HAS_DMA=y
  CONFIG_HAS_IOMEM=y
  CONFIG_HAS_IOPORT=y
  CONFIG_HAS_IOPORT_MAP=y
@@ -145,7 +145,7 @@ index 5cae2a8..bbd0b4e 100644
  CONFIG_I2C_OCTEON=y
  CONFIG_IMAGE_CMDLINE_HACK=y
  CONFIG_INITRAMFS_SOURCE=""
-@@ -130,11 +133,13 @@ CONFIG_JBD2=y
+@@ -133,11 +136,13 @@ CONFIG_JBD2=y
  CONFIG_LEGACY_DIRECT_IO=y
  CONFIG_LIBFDT=y
  CONFIG_LOCK_DEBUGGING_SUPPORT=y
@@ -159,7 +159,7 @@ index 5cae2a8..bbd0b4e 100644
  CONFIG_MIGRATION=y
  CONFIG_MIPS=y
  CONFIG_MIPS_ASID_BITS=8
-@@ -174,13 +179,16 @@ CONFIG_NLS=y
+@@ -177,13 +182,16 @@ CONFIG_NLS=y
  CONFIG_NLS_CODEPAGE_437=y
  CONFIG_NLS_ISO8859_1=y
  CONFIG_NO_GENERIC_PCI_IOPORT_MAP=y
@@ -177,7 +177,7 @@ index 5cae2a8..bbd0b4e 100644
  CONFIG_OCTEON_MGMT_ETHERNET=y
  CONFIG_OCTEON_WDT=y
  CONFIG_OF=y
-@@ -200,6 +208,11 @@ CONFIG_PATA_OCTEON_CF=y
+@@ -203,6 +211,11 @@ CONFIG_PATA_OCTEON_CF=y
  CONFIG_PATA_TIMINGS=y
  CONFIG_PCI=y
  CONFIG_PCIEAER=y
@@ -189,20 +189,15 @@ index 5cae2a8..bbd0b4e 100644
  CONFIG_PCIEPORTBUS=y
  CONFIG_PCI_DOMAINS=y
  CONFIG_PCI_DRIVERS_LEGACY=y
-@@ -213,25 +226,37 @@ CONFIG_POSIX_MQUEUE=y
- CONFIG_POSIX_MQUEUE_SYSCTL=y
- CONFIG_PREEMPT_NONE_BUILD=y
- CONFIG_PTP_1588_CLOCK_OPTIONAL=y
-+CONFIG_QCOM_NET_PHYLIB=y
- CONFIG_QUEUED_RWLOCKS=y
+@@ -218,21 +231,32 @@ CONFIG_QUEUED_RWLOCKS=y
  CONFIG_QUEUED_SPINLOCKS=y
  CONFIG_RANDSTRUCT_NONE=y
  CONFIG_RAS=y
 +CONFIG_REALTEK_PHY=y
 +# CONFIG_REALTEK_PHY_HWMON is not set
- CONFIG_REGULATOR=y
  CONFIG_REGMAP=y
  CONFIG_REGMAP_I2C=y
+ CONFIG_REGULATOR=y
  CONFIG_RELAY=y
  CONFIG_RFS_ACCEL=y
  CONFIG_RPS=y
@@ -228,14 +223,14 @@ index 5cae2a8..bbd0b4e 100644
  CONFIG_SPARSEMEM=y
  CONFIG_SPARSEMEM_EXTREME=y
 diff --git a/target/linux/octeon/image/Makefile b/target/linux/octeon/image/Makefile
-index dec0480..66b2b81 100644
+index 7b20247..c420b33 100644
 --- a/target/linux/octeon/image/Makefile
 +++ b/target/linux/octeon/image/Makefile
-@@ -117,4 +117,25 @@ define Device/cisco_vedge1000
+@@ -120,4 +120,25 @@ define Device/cisco_vedge1000
  endef
  TARGET_DEVICES += cisco_vedge1000
  
-+PA200_CMDLINE:=-console=ttyS0,9600n8 root=/dev/sda2 rootfstype=ext4,ext3,ext2 rootwait mem=4096M
++PA200_CMDLINE:=-console=ttyS0,9600n8 root=/dev/sda2 rootfstype=ext4,ext3,ext2 rootwait mem=0
 +define Device/paloalto_pa200
 +  DEVICE_VENDOR := Palo Alto Networks
 +  DEVICE_MODEL := PA-200
@@ -257,10 +252,10 @@ index dec0480..66b2b81 100644
 +TARGET_DEVICES += paloalto_pa200
 +
  $(eval $(call BuildImage))
-diff --git a/target/linux/octeon/patches-6.6/120-cmdline-hack.patch b/target/linux/octeon/patches-6.6/120-cmdline-hack.patch
-index e65cf78..c50188e 100644
---- a/target/linux/octeon/patches-6.6/120-cmdline-hack.patch
-+++ b/target/linux/octeon/patches-6.6/120-cmdline-hack.patch
+diff --git a/target/linux/octeon/patches-6.12/120-cmdline-hack.patch b/target/linux/octeon/patches-6.12/120-cmdline-hack.patch
+index fde2f5f..0eeb0fb 100644
+--- a/target/linux/octeon/patches-6.12/120-cmdline-hack.patch
++++ b/target/linux/octeon/patches-6.12/120-cmdline-hack.patch
 @@ -1,6 +1,6 @@
  --- a/arch/mips/cavium-octeon/setup.c
  +++ b/arch/mips/cavium-octeon/setup.c
@@ -275,7 +270,7 @@ index e65cf78..c50188e 100644
  +       if (replace) {
 ++               char *mem_arg, *endp;
 ++
- +               strlcpy(arcs_cmdline, p, sizeof(arcs_cmdline));
+ +               strscpy(arcs_cmdline, p, sizeof(arcs_cmdline));
 ++               max_memory = ULLONG_MAX;
 ++               reserve_low_mem = 0;
 ++

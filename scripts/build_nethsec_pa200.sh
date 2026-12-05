@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 #
-# Reproducible native build script for NethSecurity 8.7.2 (OpenWrt 24.10.5)
+# Reproducible native build script for NethSecurity 8.8.1 (OpenWrt 25.12.5)
 # ported to Palo Alto Networks PA-200 (Cavium OCTEON II CN6320, MIPS64).
 #
 # Usage:
@@ -152,34 +152,7 @@ patch_nethsec_for_pa200() {
       "$nspkg/ns-ui/Makefile"
   fi
 
-  # 3. Make ns-plug distfeed-setup & ns-download architecture-aware (avoid hardcoded x86_64)
-  if [[ -f "$nspkg/ns-plug/files/distfeed-setup" ]]; then
-    echo '  - Patching ns-plug/files/distfeed-setup for multi-arch ($OPENWRT_BOARD / $OPENWRT_ARCH)'
-    cat <<'EOF' > "$nspkg/ns-plug/files/distfeed-setup"
-#!/bin/bash
-# Adapted for multi-architecture / Palo Alto PA-200 (octeon / mips64_octeon)
-version=${VERSION:=''}
-base_url="$(uci -q get ns-plug.config.repository_url)"
-
-source /etc/os-release
-if [ -z "$version" ]; then
-    version="$VERSION"
-fi
-board="${OPENWRT_BOARD:-octeon/generic}"
-arch="${OPENWRT_ARCH:-mips64_octeon}"
-
-cat << EOT > /etc/opkg/distfeeds.conf
-src/gz nethsecurity_core $base_url/$version/targets/$board/packages
-src/gz nethsecurity_base $base_url/$version/packages/$arch/base
-src/gz nethsecurity_luci $base_url/$version/packages/$arch/luci
-src/gz nethsecurity_nethsecurity $base_url/$version/packages/$arch/nethsecurity
-src/gz nethsecurity_packages $base_url/$version/packages/$arch/packages
-src/gz nethsecurity_routing $base_url/$version/packages/$arch/routing
-EOT
-EOF
-    chmod 755 "$nspkg/ns-plug/files/distfeed-setup"
-  fi
-
+  # 3. Make ns-plug/files/ns-download octeon-aware (distfeed-setup is already multi-arch in 8.8.1 / apk)
   if [[ -f "$nspkg/ns-plug/files/ns-download" ]]; then
     echo "  - Patching ns-plug/files/ns-download for octeon PA-200 sysupgrade naming"
     sed -i 's|img_name="nethsecurity-$version-$ARCH-generic-squashfs-combined-efi.img.gz"|if [ "$OPENWRT_BOARD" = "octeon/generic" ]; then img_name="nethsecurity-$version-octeon-generic-paloalto_pa200-ext4-sysupgrade.tar.gz"; else img_name="nethsecurity-$version-$ARCH-generic-squashfs-combined-efi.img.gz"; fi|' \
@@ -202,7 +175,18 @@ EOF
       "$nspkg/ns-dpi/files/70dpi"
   fi
 
-  # 6. Make ns-api/files/ns.netifyd compatible with open-source Netifyd v4.4.7
+  # 6. Build VictoriaMetrics & VictoriaLogs with CGO_ENABLED=0 on MIPS64 so they use
+  #    pure-Go klauspost/compress/zstd instead of valyala/gozstd (which lacks libzstd_linux_mips64.a)
+  for vm_pkg in victoria-metrics victoria-logs; do
+    if [[ -f "$nspkg/$vm_pkg/Makefile" ]]; then
+      echo "  - Patching $vm_pkg/Makefile for pure-Go zstd on MIPS64 (CGO_ENABLED=0)"
+      sed -i '/^GO_PKG_LDFLAGS:=/,/-static/d' "$nspkg/$vm_pkg/Makefile"
+      sed -i '/^include \$(TOPDIR)\/feeds\/packages\/lang\/golang\/golang-package\.mk/a GO_PKG_BUILD_VARS += CGO_ENABLED=0\nGO_PKG_DEFAULT_LDFLAGS:=' \
+        "$nspkg/$vm_pkg/Makefile"
+    fi
+  done
+
+  # 7. Make ns-api/files/ns.netifyd compatible with open-source Netifyd v4.4.7
   #    (UUID in /etc/netify.d/agent.uuid, enable_sink option & --enable-sink/--disable-sink)
   if [[ -f "$nspkg/ns-api/files/ns.netifyd" ]]; then
     echo "  - Patching ns-api/files/ns.netifyd for open-source Netifyd v4/v5 compatibility"
@@ -294,8 +278,8 @@ generate_config() {
   echo "=== Generating NethSecurity ${NETHSECURITY_VERSION} + PA-200 .config ==="
   rm -f "$OPENWRT_DIR/.config"
 
-  # Exclude x86-specific, container-specific, or overridden NethSecurity config fragments
-  local skip_list=" network_cards.conf vmware.conf qemu.conf images.conf build_logs.conf download_cache.conf ccache.conf qosify.conf snort3.conf netifyd.conf "
+  # Exclude x86-specific, container-specific, ImageBuilder, or overridden NethSecurity config fragments
+  local skip_list=" image_builder.conf network_cards.conf vmware.conf qemu.conf images.conf build_logs.conf download_cache.conf ccache.conf qosify.conf snort3.conf netifyd.conf "
   for file in "$NETHSEC_DIR"/config/*.conf; do
     [[ -f "$file" ]] || continue
     local bn
@@ -339,8 +323,11 @@ CONFIG_TARGET_octeon_generic_DEVICE_paloalto_pa200=y
 # CONFIG_TARGET_ROOTFS_SQUASHFS is not set
 CONFIG_TARGET_ROOTFS_EXT4FS=y
 CONFIG_TARGET_ROOTFS_TARGZ=y
-CONFIG_TARGET_ROOTFS_INITRAMFS=y
-# CONFIG_PACKAGE_hyperscan-runtime is not set
+# CONFIG_TARGET_ROOTFS_INITRAMFS is not set
+# CONFIG_PACKAGE_vectorscan is not set
+# CONFIG_PACKAGE_ns-monitoring is not set
+# CONFIG_IB is not set
+# CONFIG_IB_STANDALONE is not set
 # CONFIG_BPF_TOOLCHAIN_BUILD_LLVM is not set
 CONFIG_DEVEL=y
 CONFIG_BPF_TOOLCHAIN_PREBUILT=y
@@ -355,7 +342,7 @@ EOF
   (cd "$OPENWRT_DIR" && make defconfig)
 
   echo "=== Verifying key symbols in resolved .config ==="
-  (cd "$OPENWRT_DIR" && grep -E '^(CONFIG_TARGET_octeon_generic_DEVICE_paloalto_pa200|CONFIG_TARGET_ROOTFS_(EXT4FS|TARGZ|INITRAMFS|SQUASHFS)|CONFIG_PACKAGE_(ns-ui|ns-api|ns-api-server|ns-monitoring|snort3|hyperscan-runtime|qosify|netifyd|frr|frr-bgpd|frr-ospfd|frr-vtysh|kmod-wireguard|kmod-iwlwifi)|CONFIG_USE_LLVM_PREBUILT|CONFIG_BPF_TOOLCHAIN_PREBUILT|CONFIG_AUTOREMOVE)=' .config | sort)
+  (cd "$OPENWRT_DIR" && grep -E '^(CONFIG_TARGET_octeon_generic_DEVICE_paloalto_pa200|CONFIG_TARGET_ROOTFS_(EXT4FS|TARGZ|INITRAMFS|SQUASHFS)|CONFIG_PACKAGE_(ns-ui|ns-api|ns-api-server|ns-monitoring|telegraf|victoria-metrics|snort3|vectorscan|qosify|netifyd|frr|frr-bgpd|frr-ospfd|kmod-wireguard|kmod-iwlwifi)|CONFIG_USE_LLVM_PREBUILT|CONFIG_BPF_TOOLCHAIN_PREBUILT|CONFIG_AUTOREMOVE|CONFIG_IB)=' .config | sort)
 }
 
 package_release() {
@@ -371,15 +358,20 @@ package_release() {
     exit 1
   fi
 
+  echo "=== Verifying archive integrity before packaging ==="
+  gzip -t "$rootfs"
+  gzip -t "$sysupgrade"
+
   mkdir -p "$RELEASE_DIR"
-  rm -f "$RELEASE_DIR"/nethsecurity-*-paloalto_pa200-* "$RELEASE_DIR/SHA256SUMS"
+  rm -f "$RELEASE_DIR"/nethsecurity-*-paloalto_pa200* "$RELEASE_DIR/SHA256SUMS"
 
   local prefix="nethsecurity-${NETHSECURITY_VERSION}-octeon-generic-paloalto_pa200"
   local tmp_extract
   tmp_extract="$(mktemp -d /tmp/pa200_ns_rel.XXXXXX)"
   trap 'rm -rf "$tmp_extract"' RETURN
 
-  tar -xzf "$sysupgrade" -C "$tmp_extract"
+  # Extract only the ~13 MB kernel ELF (avoids unpacking the full 512 MB ext4 root image into /tmp)
+  tar -xzf "$sysupgrade" -C "$tmp_extract" --wildcards 'sysupgrade-*/kernel'
   cp "$tmp_extract"/sysupgrade-*/kernel "$RELEASE_DIR/${prefix}-vmlinux.elf"
   chmod +x "$RELEASE_DIR/${prefix}-vmlinux.elf"
   cp "$rootfs" "$RELEASE_DIR/${prefix}-rootfs.tar.gz"
@@ -429,15 +421,15 @@ fi
 
 ensure_prebuilt_llvm_bpf
 
-echo "=== [3/7] Applying Palo Alto PA-200 v2.0 hardware support (DTS, SMP, Fan, LEDs) ==="
+echo "=== [3/7] Applying Palo Alto PA-200 hardware support (DTS, Linux 6.12 SMP/Fan/LEDs) ==="
 cp -a "$PA200_DIR/files/." "$OPENWRT_DIR/"
 if [[ ! -f "$OPENWRT_DIR/.pa200_patch_applied" ]]; then
-  if (cd "$OPENWRT_DIR" && git apply --check "$PA200_DIR/paloalto-pa200-openwrt-24.10.patch" 2>/dev/null); then
-    (cd "$OPENWRT_DIR" && git apply "$PA200_DIR/paloalto-pa200-openwrt-24.10.patch")
-    echo "PA-200 patch applied cleanly."
+  if (cd "$OPENWRT_DIR" && git apply --check "$PA200_DIR/paloalto-pa200-openwrt-25.12.patch" 2>/dev/null); then
+    (cd "$OPENWRT_DIR" && git apply "$PA200_DIR/paloalto-pa200-openwrt-25.12.patch")
+    echo "PA-200 25.12 patch applied cleanly."
   else
-    echo "Applying PA-200 patch with fuzz tolerance..."
-    (cd "$OPENWRT_DIR" && patch -p1 -N --forward -F 3 < "$PA200_DIR/paloalto-pa200-openwrt-24.10.patch")
+    echo "Applying PA-200 25.12 patch with fuzz tolerance..."
+    (cd "$OPENWRT_DIR" && patch -p1 -N --forward -F 3 < "$PA200_DIR/paloalto-pa200-openwrt-25.12.patch")
   fi
   touch "$OPENWRT_DIR/.pa200_patch_applied"
 else
@@ -451,7 +443,7 @@ sed -i -E "s|^PA200_CMDLINE:=.*|PA200_CMDLINE:=-console=ttyS0,9600n8 root=/dev/s
 echo "=== [4/7] Updating OpenWrt feeds & applying NethSecurity patches ==="
 (
   cd "$OPENWRT_DIR"
-  sed -i '/telephony/d' feeds.conf.default
+  sed -i '/routing/d; /video/d' feeds.conf.default
   if ! grep -q '^src-link nethsecurity ' feeds.conf.default; then
     ./scripts/feeds update -a
   fi

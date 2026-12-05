@@ -1,8 +1,8 @@
-# Technical Details: Porting OpenWrt 24.10.5 & NethSecurity 8.7.2 to the Palo Alto PA-200
+# Technical Details: Porting OpenWrt 25.12.5 & NethSecurity 8.8.1 to the Palo Alto PA-200
 
 > [Back to README](../README.md) | [Hardware Findings](HARDWARE_FINDINGS.md) | [Notes for Other Ports](NOTES_FOR_OTHER_PORTS.md)
 
-This document explains every engineering decision, kernel patch, Device Tree node, bootloader mechanism, and NethSecurity build adaptation required to run **NethSecurity 8.7.2 (OpenWrt `v24.10.5` / Linux `6.6.119`)** on the **Palo Alto Networks PA-200** (`MERLIN` rev `1.0`, Cavium OCTEON II `CN6320-AAP` pass 2.2, MIPS64 Big-Endian).
+This document explains every engineering decision, kernel patch, Device Tree node, bootloader mechanism, and NethSecurity build adaptation required to run **NethSecurity 8.8.1 (OpenWrt `v25.12.5` / Linux `6.12.94` / `apk`)** on the **Palo Alto Networks PA-200** (`MERLIN` rev `1.0`, Cavium OCTEON II `CN6320-AAP` pass 2.2, MIPS64 Big-Endian).
 
 ---
 
@@ -35,14 +35,14 @@ Key design takeaways:
 
 ## 2. Kernel Command Line Override & The Critical `mem=2560` Bug Fix
 
-Stock U-Boot passes four parameters that break mainline Linux 6.6:
+Stock U-Boot passes four parameters that break mainline Linux 6.x:
 * `root=/dev/sda1` (our rootfs is on `/dev/sda2`)
 * `init=/sbin/init_single_core` (absent in OpenWrt)
 * `quiet` (suppresses serial console output)
-* **`mem=2560` (unitless!)** — Cavium's 2.6.32 SDK treated unitless `mem=2560` as **2560 MiB**; mainline Linux 6.6 (`memparse()`) interprets it as **2560 bytes**, causing an immediate early `Kernel panic: early_init_dt_alloc_memory_arch`.
+* **`mem=2560` (unitless!)** — Cavium's 2.6.32 SDK treated unitless `mem=2560` as **2560 MiB**; mainline Linux 6.x (`memparse()`) interprets it as **2560 bytes**, causing an immediate early `Kernel panic: early_init_dt_alloc_memory_arch`.
 
-### The Fix (`pa200/paloalto-pa200-openwrt-24.10.patch` → `120-cmdline-hack.patch`)
-Leaving `mem=4096M` or `mem=8192M` in `arcs_cmdline` also triggers generic MIPS `early_parse_mem()`, which clobbers Octeon's `cvmx_bootmem` map (`Incompatible bootmem descriptor version: 0.0`). Therefore `octeon_use_image_cmdline()` was extended to:
+### The Fix (`pa200/paloalto-pa200-openwrt-25.12.patch` → `120-cmdline-hack.patch`)
+Leaving `mem=4096M` or `mem=8192M` in `arcs_cmdline` also triggers generic MIPS `early_parse_mem()`, which clobbers Octeon's `cvmx_bootmem` map (`Incompatible bootmem descriptor version: 0.0`). Therefore `octeon_use_image_cmdline()` was extended (using `strscpy` for Linux 6.12) to:
 1. Reset `max_memory = ULLONG_MAX; reserve_low_mem = 0;` when replacing U-Boot's command line (`-` prefix via `CONFIG_IMAGE_CMDLINE_HACK=y`).
 2. Parse any explicit `mem=...` token into `max_memory` (`mem=0` → `ULLONG_MAX`, unlocking all RAM detected by U-Boot).
 3. **Strip `mem=...` from `arcs_cmdline` via `memmove()`** before generic MIPS early param parsing runs.
@@ -63,7 +63,7 @@ Additionally, `scripts/flash_pa200_ssd.sh` can patch the 1024-byte `CMDLINE:` sl
 
 File: [cn6320_paloalto_pa200.dts](../pa200/files/target/linux/octeon/files/arch/mips/boot/dts/cavium-octeon/cn6320_paloalto_pa200.dts)
 
-Built on Linux 6.6's `/include/ "octeon_3xxx.dtsi"` and embedded into the kernel ELF `.appended_dtb` section (`CONFIG_MIPS_ELF_APPENDED_DTB=y` + `append-dtb-elf`):
+Built on Linux 6.12's `/include/ "octeon_3xxx.dtsi"` and embedded into the kernel ELF `.appended_dtb` section (`CONFIG_MIPS_ELF_APPENDED_DTB=y` + `append-dtb-elf`):
 
 | Subsystem | DTS Configuration | Purpose |
 | :--- | :--- | :--- |
@@ -79,63 +79,63 @@ Built on Linux 6.6's `/include/ "octeon_3xxx.dtsi"` and embedded into the kernel
 
 ## 4. Kernel Patches & Drivers (`target/linux/octeon`)
 
-* **Built-in (`=y`) hardware drivers (`config-6.6`):** `CONFIG_SATA_SIL24=y` (PCIe Silicon Image SiI3132 SATA II — **not AHCI**), `CONFIG_MARVELL_PHY=y`, `CONFIG_BROADCOM_PHY=y`, `CONFIG_BCM_NET_PHYLIB=y`, `CONFIG_RTC_DRV_X1205=y`, `CONFIG_SENSORS_W83792D=y`, `CONFIG_SENSORS_JC42=y`, `CONFIG_SENSORS_LM75=y`, `CONFIG_I2C_CHARDEV=y`.
-* **Power & Idle Tuning (`config-6.6`):** `# CONFIG_OCTEON_ILM is not set` (eliminates 1,000 IRQ/s idle wakeups), `CONFIG_NO_HZ_IDLE=y` (tickless idle), `CONFIG_PCIEASPM_POWERSAVE=y`.
-* **Dual-Core SMP & CPLD 11-LED Driver ([410-pa200-smp-and-bootbus.patch](../pa200/files/target/linux/octeon/patches-6.6/410-pa200-smp-and-bootbus.patch)):**
+* **Built-in (`=y`) hardware drivers (`config-6.12`):** `CONFIG_SATA_SIL24=y` (PCIe Silicon Image SiI3132 SATA II — **not AHCI**), `CONFIG_MARVELL_PHY=y`, `CONFIG_BROADCOM_PHY=y`, `CONFIG_BCM_NET_PHYLIB=y`, `CONFIG_RTC_DRV_X1205=y`, `CONFIG_SENSORS_W83792D=y`, `CONFIG_SENSORS_JC42=y`, `CONFIG_SENSORS_LM75=y`, `CONFIG_I2C_CHARDEV=y`.
+* **Power & Idle Tuning (`config-6.12`):** `# CONFIG_OCTEON_ILM is not set` (eliminates 1,000 IRQ/s idle wakeups), `CONFIG_NO_HZ_IDLE=y` (tickless idle), `CONFIG_PCIEASPM_POWERSAVE=y`.
+* **Dual-Core SMP & CPLD 11-LED Driver ([410-pa200-smp-and-bootbus.patch](../pa200/files/target/linux/octeon/patches-6.12/410-pa200-smp-and-bootbus.patch)):**
   * Merges `octeon_boot_desc_ptr->core_mask` into `sysinfo->core_mask.coremask_bitmap[0]` so both CN6320 cores (`0-1`) come online (`smp: Brought up 1 node, 2 CPUs`).
   * Maps the Lattice `LCMXO640C` CPLD on Bootbus CS2 (`0x1b040000`, 8-bit) and exposes all 11 front-panel LEDs as `/sys/class/leds/pa200:*` while protecting `RESET_CTRL` (offset 2) and `PW_SHUTDOWN` (offset 6).
-* **Variable Fan PWM Pre-Scale ([411-pa200-w83792d-pwm-prescale.patch](../pa200/files/target/linux/octeon/patches-6.6/411-pa200-w83792d-pwm-prescale.patch)):**
-  * Writes `0x82 = 0xff` (~23 Hz low-frequency PWM) on `paloalto,pa-200`, unlocking quiet variable speed (~2,678–4,115 RPM) on `FAN2` instead of the stock U-Boot ~1.5 kHz full-speed lock; paired with `pa200-fancontrol` (which also unlocks auxiliary `FAN1` via DC mode `pwm1_mode = 0`).
-* **ECC DDR3 EDAC Fix ([412-pa200-edac-lmc-grain.patch](../pa200/files/target/linux/octeon/patches-6.6/412-pa200-edac-lmc-grain.patch)):**
-  * Initializes `mci->dimms[0]->grain = 8` (64-bit ECC bus width) to prevent Linux 6.6 `WARN_ON_ONCE(!e->grain)` stack traces on corrected ECC events.
+* **Variable Fan PWM Pre-Scale ([411-pa200-w83792d-pwm-prescale.patch](../pa200/files/target/linux/octeon/patches-6.12/411-pa200-w83792d-pwm-prescale.patch)):**
+  * Writes `0x82 = 0xff` (~23 Hz low-frequency PWM) on `paloalto,pa-200`, unlocking quiet variable speed (~2,678–4,115 RPM) on `FAN2` instead of the stock U-Boot ~1.5 kHz full-speed lock; paired with `pa200-fancontrol` (which defaults to `fan1_mode='always'` so an auxiliary `FAN1` near the DDR3 DIMMs runs in DC mode `pwm1_mode = 0` out of the box).
+* **ECC DDR3 EDAC Fix ([412-pa200-edac-lmc-grain.patch](../pa200/files/target/linux/octeon/patches-6.12/412-pa200-edac-lmc-grain.patch)):**
+  * Initializes `mci->dimms[0]->grain = 8` (64-bit ECC bus width) to prevent Linux 6.x `WARN_ON_ONCE(!e->grain)` stack traces on corrected ECC events.
 * **OpenWrt Board Support:**
   * `01_sysinfo`: avoids `CVMX_BOARD_TYPE_MERLIN` / `UBNT_E200` enum collision via Device Tree compatible string (`paloalto,pa-200`).
   * `01_network`: assigns `mgmt0 lan1 lan2 lan3` to `lan` (`br-lan`, `192.168.1.1`) and `lan0` to `wan` (DHCP).
-  * `01_leds` + `99-pa200-init`: switches `STATUS` LED to solid green after boot, enables `pa200-fancontrol`, and pins `opkg flag hold base-files`.
+  * `01_leds` + `99-pa200-init`: switches `STATUS` LED to solid green after boot and enables `pa200-fancontrol` (guarded for `apk` vs legacy `opkg`).
   * `lib/upgrade/platform.sh`: enables `sysupgrade` on `paloalto,pa-200` (writes kernel to `/dev/sda1` `/boot/vmlinux.oct2-mp` and rootfs to `/dev/sda2`).
 
 ---
 
-## 5. Porting NethSecurity 8.7.2 from `x86_64` to PA-200 (`mips64_octeonplus`)
+## 5. Porting NethSecurity 8.8.1 from `x86_64` to PA-200 (`mips64_octeonplus`)
 
-Upstream **NethSecurity 8.7.2** targets OpenWrt **`v24.10.5`** on **`x86_64`** inside a Podman container. To run natively and cleanly on the PA-200 (MIPS64 Big-Endian), [scripts/build_nethsec_pa200.sh](../scripts/build_nethsec_pa200.sh) and [nethsec-pa200/](../nethsec-pa200/) perform the following adaptations:
+Upstream **NethSecurity 8.8.1** targets OpenWrt **`v25.12.5`** (Linux `6.12.94` / `apk`) on **`x86_64`** inside a Podman container. To run natively and cleanly on the PA-200 (MIPS64 Big-Endian), [scripts/build_nethsec_pa200.sh](../scripts/build_nethsec_pa200.sh) and [nethsec-pa200/](../nethsec-pa200/) perform the following adaptations:
 
-| Component | Upstream NethSecurity 8.7.2 (`x86_64`) | PA-200 Port Adaptation (`mips64_octeonplus`) |
+| Component | Upstream NethSecurity 8.8.1 (`x86_64`) | PA-200 Port Adaptation (`mips64_octeonplus`) |
 | :--- | :--- | :--- |
-| **Target & Image Format** | `x86/64`, SquashFS + GRUB EFI (`images.conf`) | `octeon/generic/paloalto_pa200`, `EXT4FS=y`, `TARGZ=y`, `PARTSIZE=512`, `SQUASHFS=n`, `GRUB_IMAGES=n` (`pa200.target.conf`). |
-| **Netifyd (DPI)** | `nspackages/netifyd` downloads closed-source prebuilt v5.2.6 binaries + plugins from `updates.nethsecurity.nethserver.org` (**HTTP 404 on MIPS64/ARM**) | Removes `nspackages/netifyd` override so OpenWrt compiles open-source **`netifyd 4.4.7`** from `feeds/packages/net/netifyd` natively for MIPS64; `99-pa200-nethsec-init` configures `/var/run/netifyd/netifyd.sock` and symlinks `/etc/netifyd/*`. |
-| **Snort 3 (IDS/IPS)** | Enables `CONFIG_PACKAGE_hyperscan-runtime=y` (`@TARGET_x86_64` SIMD-only) | Disables `hyperscan-runtime` (`pa200-overrides.conf`); Snort 3's Makefile automatically sets `-DENABLE_HYPERSCAN=OFF` and compiles natively for MIPS64 with **LuaJIT** + **gperftools** + **libunwind** + **libdaq3** + **nft-queue**. |
-| **Qosify (eBPF + CAKE)** | Sets `CONFIG_BPF_TOOLCHAIN_BUILD_LLVM=y` (builds full LLVM from source: ~15 GB disk + ~45 min) | Downloads official OpenWrt `v24.10.5` prebuilt **`llvm-bpf-18.1.7.Linux-x86_64.tar.zst`** (44.7 MB) into `llvm-bpf/` and sets `CONFIG_BPF_TOOLCHAIN_PREBUILT=y` + `CONFIG_USE_LLVM_PREBUILT=y`. Verified running live on PA-200! |
-| **NethSecurity Web UI (`ns-ui`)** | Depends on OpenWrt `node/host` (compiles Node.js 20 C++/V8 from source: ~4.5 GB + ~35 min) | Downloads official prebuilt **Node.js v20.19.0 Linux x64** binary (24.7 MB) into `.host-tools/` and builds the identical `PKGARCH:=all` Vue bundle (`/www-ns`) in seconds. |
-| **Go Services (`ns-api-server`, `ns-monitoring`)** | `GO_ARCH_DEPENDS` | Go natively supports `GOARCH=mips64` (Big-Endian) — both `nethsecurity-api` and `ns-flows` cross-compile cleanly and run live on PA-200! |
-| **`ns-plug` (`distfeed-setup`, `ns-download`)** | Hardcoded `x86/64` and `x86_64` repo paths & EFI image filename | Patched to use `$OPENWRT_BOARD` (`octeon/generic`) and `$OPENWRT_ARCH` (`mips64_octeonplus`) plus PA-200 `ext4-sysupgrade.tar.gz` naming so `opkg` never pulls x86 binaries. |
+| **Target & Image Format** | `x86/64`, SquashFS + GRUB EFI (`images.conf`) + `image_builder.conf` | `octeon/generic/paloalto_pa200`, `EXT4FS=y`, `TARGZ=y`, `PARTSIZE=512`, `SQUASHFS=n`, `INITRAMFS=n`, `IB=n`, `GRUB_IMAGES=n` (`pa200.target.conf`). |
+| **Netifyd (DPI) & `ns.netifyd`** | `nspackages/netifyd` downloads closed-source prebuilt v5.x binaries + plugins from `updates.nethsecurity.nethserver.org` (**HTTP 404 on MIPS64/ARM**) | Removes `nspackages/netifyd` override so OpenWrt compiles open-source **`netifyd 4.4.7`** natively for MIPS64; patches `ns-api/files/ns.netifyd` to support both `/etc/netifyd/agent.uuid` and `/etc/netify.d/agent.uuid` plus `enable_sink` / `--enable-sink`, eliminating `Ubus request failed (ns.netifyd status)`. |
+| **Snort 3.10 (IDS/IPS)** | Enables `CONFIG_PACKAGE_vectorscan=y` (SIMD-only for x86/ARM/PPC) | Disables `vectorscan` (`pa200-overrides.conf`); Snort 3.10 compiles natively for MIPS64 with **LuaJIT** + **gperftools** + **libunwind** + **libdaq3** + **nft-queue**. |
+| **Qosify (eBPF + CAKE)** | Sets `CONFIG_BPF_TOOLCHAIN_BUILD_LLVM=y` (builds full LLVM from source: ~15 GB disk + ~45 min) | Downloads official OpenWrt `v25.12.5` prebuilt **`llvm-bpf-21.1.6.Linux-x86_64.tar.zst`** into `llvm-bpf/` and sets `CONFIG_BPF_TOOLCHAIN_PREBUILT=y` + `CONFIG_USE_LLVM_PREBUILT=y`. |
+| **NethSecurity Web UI (`ns-ui 2.29.1`)** | Depends on OpenWrt `node/host` (compiles Node.js 22 C++/V8 from source: ~4.5 GB + ~35 min) | Downloads official prebuilt **Node.js v22.23.5 Linux x64** binary into `.host-tools/` and builds the identical `PKGARCH:=all` Vue bundle (`/www-ns`) in seconds. |
+| **VictoriaMetrics & VictoriaLogs (`zstd`)** | Builds with CGO linking `valyala/gozstd` (`libzstd_linux_*.a`, absent for `mips64`) | Patches `victoria-metrics` (`1.146.0`) and `victoria-logs` (`1.51.0`) Makefiles with `GO_PKG_BUILD_VARS += CGO_ENABLED=0` and `GO_PKG_DEFAULT_LDFLAGS:=`, switching `lib/encoding/zstd` cleanly to pure-Go `klauspost/compress/zstd` (static MIPS64 Big-Endian binary). |
+| **Go Services (`ns-api-server`, `telegraf`, `ns-monitoring`)** | All enabled on `x86_64` | **`ns-api-server 1.6.0`** and **`telegraf 1.39.1`** cross-compile natively for `mips64`. **`ns-monitoring 1.2.1`** (`ns-flows`) is disabled because `modernc.org/libc@v1.73.0` does not yet support `linux_mips64`. |
+| **`ns-plug` (`distfeed-setup`, `ns-download`)** | 8.8.1 `distfeed-setup` is already multi-arch (`apk` with `$DISTRIB_TARGET`/`$DISTRIB_ARCH`); `ns-download` hardcodes x86 EFI image filename | Keeps upstream multi-arch `apk` `distfeed-setup`; patches `ns-download` for PA-200 `ext4-sysupgrade.tar.gz` naming. |
 | **`ns-storage` & `ns-dpi/70dpi`** | Assumes SquashFS `/rom` mount | Patched to fall back to root mount `/` (`findmnt`/`lsblk`) on writable `ext4` rootfs. |
 | **x86 PCIe NICs & VM Tools** | `network_cards.conf` (`bnx2x`, `i40e`, `vmxnet3`, `e100`, `8139`), `vmware.conf`, `qemu.conf` | Excluded via `build_nethsec_pa200.sh` and `pa200-overrides.conf`. |
-| **Build Host Footprint** | Container paths `/home/buildbot/openwrt/*` + `ccache` | Native host build with `CONFIG_DEVEL=y` + `CONFIG_AUTOREMOVE=y`, no `ccache`, clean relative paths (~8–10 GB peak disk). |
-| **"VyOS-like" Routing & CLI** | Not included by default | Adds **FRRouting 10.2.1** (`zebra`, `staticd`, `bgpd`, `ospfd`, `ospf6d`, `ripd`, `bfdd`, `watchfrr`, `vtysh`) + **`pa200-cli`** operational shell (`nethsec-pa200/files/usr/bin/pa200-cli`) + PA-200 Wi-Fi/USB/LXC/SQM extras (`pa200-extras.conf`). |
+| **Build Host Footprint** | Container paths `/home/buildbot/openwrt/*` + `ccache` | Native host build with `CONFIG_DEVEL=y` + `CONFIG_AUTOREMOVE=y`, no `ccache`, clean relative paths (~10–14 GB peak disk including Go module cache). |
+| **"VyOS-like" Routing & CLI** | Not included by default | Adds **FRRouting 10.4.1** (`zebra`, `staticd`, `bgpd`, `ospfd`, `ospf6d`, `ripd`, `bfdd`, `watchfrr`, `vtysh`) + **`pa200-cli`** operational shell (`nethsec-pa200/files/usr/bin/pa200-cli`) + PA-200 Wi-Fi/USB/LXC/SQM extras (`pa200-extras.conf`). |
 
 ---
 
-## 6. Verified First-Boot Runtime Results (`v0.1.0`)
+## 6. Verified Live Hardware Runtime Results (`v0.2.0` & `v0.1.0`)
 
-Captured from real PA-200 hardware ([logs/bootlog.txt](../logs/bootlog.txt) & [logs/ssh_log.txt](../logs/ssh_log.txt)):
-* **Kernel & SMP:** `Linux 6.6.119 mips64`, `CPUs Online: 0-1` (both CN6320 cores active).
-* **Memory:** `8,139,056 KiB` total (auto-detected via `mem=0`), **`216 MiB` used / `7.8 GiB` available** with full NethSecurity + FRR + Qosify + Netdata running!
-* **Storage:** `260.9 MiB` used out of `14.4 GiB` (`2%`) on the stock 16 GB Virtium SATA SSD.
-* **Services Verified Running:** `nginx`, `uwsgi`, `ns-api-server`, `rpcd`, `dnsmasq`, `dropbear`, `pa200-fancontrol`, `frr` (FRRouting 10.2.1 + `vtysh`), `qosify`, `dpireport`, `mwan3`, `netdata`, `rsyslog`.
-* **Hardware Verified:** `W83792G` (`fan2: 2678 RPM`, `temp1: +51.0°C`), dual `jc42` DDR3 sensors (`+46.2°C` / `+46.5°C`), all 11 CPLD LEDs (`power`, `status`, `fan`, `temp` green), Intel Centrino 6205 Mini-PCIe (`01:00.0`), SiI3132 SATA II (`02:00.0`), USB 2.0 EHCI/OHCI.
+Captured live from real PA-200 hardware running **`v0.2.0`** ([logs/v0.2.0_live_verification.txt](../logs/v0.2.0_live_verification.txt)) and **`v0.1.0`** ([logs/bootlog.txt](../logs/bootlog.txt) & [logs/ssh_log.txt](../logs/ssh_log.txt)):
+* **Kernel & SMP:** `Linux 6.12.94 mips64` (`GCC 14.3.0`), `smp: Brought up 1 node, 2 CPUs` (both CN6320 cores active).
+* **Memory:** `8,334,413,824` bytes total (~8 GB ECC DDR3 auto-detected via `mem=0`), **`~285 MiB` used / `~7.5 GiB` available** with full NethSecurity `8.8.1` + `VictoriaMetrics` + `vmalert` + `Telegraf` + `FRR 10.4.1` + `Qosify` + `Netifyd` running!
+* **Storage:** `298 MiB` used out of `14.4 GiB` (`2%`) on the 16 GB SATA SSD.
+* **Services Verified Running (`status: ok`):** `ns-api-server`, `nginx`, `uwsgi`, `dropbear`, `dnsmasq`, `mwan3`, `rsyslog`, `telegraf`, `victoria-metrics` (pure-Go MIPS64, started in `0.297s` at `127.0.0.1:8428`) + `vmalert`, `qosify`, `netifyd` (`ns.netifyd status` → `200 OK` with Agent UUID, zero respawn loops), `frr` (FRRouting `10.4.1`), `pa200-fancontrol` (`mode=auto, fan1_mode=always`).
+* **Hardware Verified:** `W83792G` (`0-002c`), dual `jc42` DDR3 sensors, EDAC `octeon-lmc` (clean, no `grain` stack traces), all 11 CPLD LEDs, all 5 RJ-45 ports with factory MACs (`mgmt0`, `lan0` WAN @ `1000 Mbps`, `lan1`–`lan3`), Intel Centrino 6205 Mini-PCIe (`01:00.0`), SiI3132 SATA II (`02:00.0`), USB 2.0 EHCI/OHCI.
 
 ---
 
 ## 7. Known Limitations & Points of Attention
 
-1. **Netifyd Open-Source v4.4.7 vs Proprietary v5 Plugins (`v0.1.0`):**
-   * NethSecurity's commercial `libnetify-proc-flow-actions.so` (L7 DPI blocking rules) is only distributed as a closed-source `x86_64` binary. Our port compiles open-source `netifyd 4.4.7` natively for MIPS64.
-   * **Observed in `v0.1.0` boot logs:** `netifyd` may respawn repeatedly under `procd` (logging `br-lan`/`lan0: entered/left promiscuous mode` every ~6 seconds in `dmesg`) if v5-style NethSecurity options conflict with v4.4.7. Workaround until tuned: configure explicit interfaces in `/etc/config/netifyd` or disable it cleanly with `/etc/init.d/netifyd disable && /etc/init.d/netifyd stop`.
-2. **Snort 3 Performance & Default State:**
-   * Snort 3 runs natively on MIPS64 without Hyperscan (using LuaJIT + AC-BNFA/PCRE2). It is installed and ready (`stopped` by default until rules and interfaces are enabled in NethSecurity UI). Keep active rulesets moderate for the dual-core 800 MHz CN6320 CPU.
-3. **`firewall` / `frr` Status Output in Prebuilt `v0.1.0` `pa200-cli`:**
-   * `firewall4` is a one-shot `nftables` loader (not a background daemon), so `pa200-cli show services` in the `v0.1.0` binary prints `firewall: stopped` even though `nftables` rules are active (`nft list ruleset` confirms active rules), and `/etc/init.d/frr running` prints FRR's usage text. Both are already fixed in this repository's `nethsec-pa200/files/usr/bin/pa200-cli` for subsequent builds.
+1. **Netifyd Open-Source v4.4.7 vs Proprietary v5 Plugins:**
+   * NethSecurity's commercial `libnetify-proc-flow-actions.so` (L7 DPI blocking rules) is only distributed as a closed-source `x86_64` binary. Our port compiles open-source `netifyd 4.4.7` natively for MIPS64 and (since `v0.1.1`/`v0.2.0`) patches `ns-api/files/ns.netifyd` so Netify Informatics status/enable/disable works cleanly without `Ubus request failed`.
+2. **`ns-monitoring` (`ns-flows`) Disabled on MIPS64 in `v0.2.0`:**
+   * Upstream NethSecurity `8.8.1` updated `ns-monitoring` (`v1.2.1`) to depend on `modernc.org/sqlite` (`modernc.org/libc@v1.73.0`), which currently lacks `linux_mips64` Go source files. Metrics and telemetry are handled natively by **`telegraf 1.39.1`**, **`victoria-metrics 1.146.0`**, and **`netdata`**.
+3. **Snort 3.10 Performance & Default State:**
+   * Snort 3.10 runs natively on MIPS64 without Vectorscan (using LuaJIT + gperftools + AC-BNFA/PCRE2). It is installed and ready (`stopped` by default until rules and interfaces are enabled in NethSecurity UI). Keep active rulesets moderate for the dual-core 800 MHz CN6320 CPU.
 4. **Hardware Revisions & U-Boot Compatibility:**
    * Verified on **MERLIN rev 1.0**, **CN6320-AAP pass 2.2**, **U-Boot 4.1.6.0-7** (Apr 2012). Newer PA-200 revisions (`MERLIN` rev 2.0 / `CN6220` / `U-Boot 8.x`) have not yet been tested — always use a spare SSD first.
 5. **Do NOT Probe I2C-0 Address `0x61`:**
@@ -145,7 +145,8 @@ Captured from real PA-200 hardware ([logs/bootlog.txt](../logs/bootlog.txt) & [l
    * `jc42` `ALARM (HIGH, CRIT)` with `high = +0.0°C` is normal because stock U-Boot leaves the DIMM sensor threshold registers at `0°C` (~46°C is normal operating temperature).
    * `iwlwifi 0000:01:00.0: pci_enable_msi failed - -89` is benign — `iwlwifi` cleanly falls back to legacy INTx on Octeon PCIe.
    * `EDAC MC0: 1 CE ...` logs real ECC memory correction events on aged/upgraded DDR3 DIMMs (kept clean without kernel stack traces thanks to patch `412`). If you see frequent `UE` (uncorrectable) events on an upgraded DIMM, reseat or replace that DDR3 stick.
-7. **Custom Kernel `opkg` Packages (`kmod-*`):**
-   * Pure userspace `mips64_octeonplus` packages install normally via `opkg`. Extra kernel modules (`kmod-*`) must match this custom kernel's vermagic — add them via `make menuconfig && make build`.
-8. **Initramfs Image Size:**
-   * Because the full NethSecurity rootfs is ~259 MiB, the optional `initramfs-kernel.bin` (~248 MiB) exceeds the 128 MiB classic `ext3` `/boot` partition. Normal boot uses the 13 MiB `vmlinux.elf` (`/boot/vmlinux.oct2-mp`) + `/dev/sda2` `ext4`, and `scripts/flash_pa200_ssd.sh` automatically skips `initramfs` when it exceeds `/boot` capacity.
+   * `telegraf: E! [inputs.ethtool] Error in plugin: "mgmt0"/"lan0..2" stats: operation not supported` is benign — Cavium Octeon Ethernet drivers do not implement `ETHTOOL_GSTATS`, while standard `inputs.net`, CPU, memory, and storage metrics continue collecting normally into VictoriaMetrics.
+7. **Custom Kernel `apk` Packages (`kmod-*`):**
+   * Pure userspace `mips64_octeonplus` packages install normally via `apk`. Extra kernel modules (`kmod-*`) must match this custom kernel's vermagic — add them via `make menuconfig && make build`.
+8. **Initramfs Image Disabled:**
+   * Because the full NethSecurity rootfs is ~250+ MiB uncompressed, an `initramfs` image would exceed the 128 MiB classic `ext3` `/boot` partition. Normal boot uses the 13 MiB `vmlinux.elf` (`/boot/vmlinux.oct2-mp`) + `/dev/sda2` `ext4`, so `CONFIG_TARGET_ROOTFS_INITRAMFS` is disabled in `v0.2.0` to speed up builds and save disk space.

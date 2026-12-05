@@ -2,7 +2,7 @@
 
 > **Languages:** **English** | [Português](../pt/GUIA.md) | [Español](../es/GUIA.md) | [Back to README](../../README.md)
 
-This guide walks you through every step of turning a **Palo Alto Networks PA-200** into a **NethSecurity 8.7.2 (OpenWrt 24.10.5)** enterprise firewall and **FRR ("VyOS-like")** router — from opening the metal chassis to accessing the Web UI, configuring BGP/OSPF via `vtysh`, and reverting safely to stock PAN-OS if needed.
+This guide walks you through every step of turning a **Palo Alto Networks PA-200** into a **NethSecurity 8.8.1 (OpenWrt 25.12.5 / Linux 6.12)** enterprise firewall and **FRR ("VyOS-like")** router — from opening the metal chassis to accessing the Web UI, configuring BGP/OSPF via `vtysh`, and reverting safely to stock PAN-OS if needed.
 
 ---
 
@@ -60,10 +60,10 @@ cd port_nethsecurity_to_pa200
 ```
 
 ### Option A — Download Prebuilt Release Binaries (Recommended)
-1. Open the [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) page (`v0.1.0`).
+1. Open the [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) page (`v0.2.0`).
 2. Download into `./release/`:
-   * `nethsecurity-8.7.2-octeon-generic-paloalto_pa200-vmlinux.elf`
-   * `nethsecurity-8.7.2-octeon-generic-paloalto_pa200-rootfs.tar.gz`
+   * `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-vmlinux.elf`
+   * `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-rootfs.tar.gz`
    * `SHA256SUMS`
 3. Verify integrity:
    ```bash
@@ -79,7 +79,7 @@ sudo apt update && sudo apt install -y \
   libssl-dev python3-setuptools rsync swig unzip zlib1g-dev file \
   wget curl zstd xz-utils
 
-# Build full NethSecurity 8.7.2 + FRR + Snort3 + Qosify + Netifyd PA-200 image
+# Build full NethSecurity 8.8.1 + FRR + Snort3 + Qosify + Netifyd PA-200 image
 make build
 
 # Optional: customize packages before compiling
@@ -184,9 +184,9 @@ uci commit ns-ui
 
 ### 4. Dual-Fan Thermal Control (`pa200-fancontrol`)
 ```sh
-uci set pa200_fan.main.mode='auto'        # Primary FAN2: auto | quiet | full
-uci set pa200_fan.main.fan1_mode='auto'   # Auxiliary FAN1 (DC mode): auto | always | off
-uci set pa200_fan.main.fan1_on_temp='55'  # Activation temperature (°C) for FAN1
+uci set pa200_fan.main.mode='auto'          # Primary FAN2: auto | quiet | full
+uci set pa200_fan.main.fan1_mode='always'   # Auxiliary FAN1 (DC mode, default: always): always | auto | off
+uci set pa200_fan.main.fan1_on_temp='55'    # Activation temperature (°C) when fan1_mode='auto'
 uci commit pa200_fan
 /etc/init.d/pa200-fancontrol restart
 ```
