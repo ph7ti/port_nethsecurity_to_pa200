@@ -1,0 +1,14 @@
+ =============================================================
+  Palo Alto Networks PA-200 — NethSecurity RAM Installer
+  OpenWrt 25.12.5 / Linux 6.12 | Zero-Chassis-Open TFTP+USB
+ =============================================================
+  1. Insert USB drive with NethSecurity release/ files
+     (vmlinux.elf, rootfs.tar.gz, SHA256SUMS) in front USB port
+     — OR host them over HTTP on your LAN (192.168.1.x / WAN).
+  2. Run:  pa200-install
+     (Includes optional full backup of stock PAN-OS SSD to USB!)
+
+  Examples:
+    pa200-install --ram auto
+    pa200-install --source http://192.168.1.10:8000 --ram auto
+ =============================================================

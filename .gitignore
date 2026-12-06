@@ -1,4 +1,5 @@
 work/
+work-installer/
 release/
 .host-tools/
 *.log

@@ -1,0 +1,49 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Emit PA-200 W83792G & JC42 hardware telemetry in InfluxDB line protocol for Telegraf -> VictoriaMetrics
+
+HW="/sys/bus/i2c/devices/0-002c"
+[ -d "$HW" ] || exit 0
+
+read_int() {
+	[ -r "$1" ] && cat "$1" 2>/dev/null || echo ""
+}
+
+fields=""
+add_field() {
+	local k="$1" v="$2"
+	[ -n "$v" ] || return 0
+	if [ -n "$fields" ]; then
+		fields="${fields},${k}=${v}"
+	else
+		fields="${k}=${v}"
+	fi
+}
+
+t1="$(read_int "$HW/temp1_input")"
+if [ -n "$t1" ]; then
+	add_field "cpu_temp_c" "$((t1 / 1000)).$(((t1 % 1000) / 100))"
+fi
+
+f1="$(read_int "$HW/fan1_input")"
+f2="$(read_int "$HW/fan2_input")"
+p1="$(read_int "$HW/pwm1")"
+p2="$(read_int "$HW/pwm2")"
+[ -n "$f1" ] && add_field "fan1_rpm" "${f1}i"
+[ -n "$f2" ] && add_field "fan2_rpm" "${f2}i"
+[ -n "$p1" ] && add_field "pwm1" "${p1}i"
+[ -n "$p2" ] && add_field "pwm2" "${p2}i"
+
+idx=0
+for h in /sys/class/hwmon/hwmon*; do
+	[ -r "$h/name" ] || continue
+	[ "$(cat "$h/name" 2>/dev/null)" = "jc42" ] || continue
+	dt="$(read_int "$h/temp1_input")"
+	if [ -n "$dt" ]; then
+		add_field "dimm${idx}_temp_c" "$((dt / 1000)).$(((dt % 1000) / 100))"
+		idx=$((idx + 1))
+	fi
+done
+
+[ -n "$fields" ] && printf 'pa200_hwmon,board=paloalto_pa200 %s\n' "$fields"
+exit 0

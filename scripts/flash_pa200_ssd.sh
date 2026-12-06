@@ -11,7 +11,7 @@
 #                            Full writable NethSecurity root filesystem (/)
 #
 # Usage:
-#   sudo ./scripts/flash_pa200_ssd.sh /dev/sdX [binaries_dir] [--ram auto|4|8|<MB>]
+#   sudo ./scripts/flash_pa200_ssd.sh /dev/sdX [binaries_dir] [--ram auto|4|8|<MB>] [--root /dev/sda2|PARTUUID=...]
 
 set -euo pipefail
 
@@ -22,19 +22,23 @@ DEFAULT_BUILD_DIR="$PROJ_DIR/work/openwrt/bin/targets/octeon/generic"
 DEV=""
 BIN_DIR=""
 RAM_ARG=""
+ROOT_DEV="/dev/sda2"
 
 usage() {
-  echo "Usage: sudo $0 /dev/sdX [binaries_dir] [--ram auto|4|8|<MB>]"
+  echo "Usage: sudo $0 /dev/sdX [binaries_dir] [--ram auto|4|8|<MB>] [--root <dev>]"
   echo ""
   echo "Options:"
   echo "  --ram <value>   Installed RAM on the PA-200: auto (default, mem=0 — all RAM"
   echo "                  reported by U-Boot), 4 (4096M), 8 (8192M), or custom MB"
+  echo "  --root <dev>    Kernel root= device (default: /dev/sda2; use PARTUUID=... or"
+  echo "                  /dev/sdb1 for hybrid Kernel-on-SSD + RootFS-on-USB boot)"
   echo ""
   echo "Examples:"
   echo "  sudo $0 /dev/sdb                  # Interactive RAM prompt (default: auto)"
   echo "  sudo $0 /dev/sdb --ram auto       # Auto-detect 4 GB or 8 GB RAM"
   echo "  sudo $0 /dev/sdb --ram 4          # Force 4 GB"
   echo "  sudo $0 /dev/sdb --ram 8          # Force 8 GB"
+  echo "  sudo $0 /dev/sdb --ram auto --root PARTUUID=xxxx-01  # Hybrid USB RootFS"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -46,6 +50,14 @@ while [[ $# -gt 0 ]]; do
       ;;
     --ram=*)
       RAM_ARG="${1#--ram=}"
+      ;;
+    --root)
+      shift
+      ROOT_DEV="${1:-}"
+      [[ -z "$ROOT_DEV" ]] && { echo "ERROR: --root requires a value."; exit 1; }
+      ;;
+    --root=*)
+      ROOT_DEV="${1#--root=}"
       ;;
     -h|--help)
       usage
@@ -171,7 +183,7 @@ if [[ -z "$RAM_ARG" ]]; then
 fi
 
 resolve_ram_param "$RAM_ARG"
-KERNEL_CMDLINE="-console=ttyS0,9600n8 root=/dev/sda2 rootfstype=ext4,ext3,ext2 rootwait ${MEM_PARAM}"
+KERNEL_CMDLINE="-console=ttyS0,9600n8 root=${ROOT_DEV} rootfstype=ext4,ext3,ext2 rootwait ${MEM_PARAM}"
 
 echo ""
 echo "=== Target Device Inspection: $DEV ==="
@@ -260,7 +272,7 @@ echo ""
 echo "=== [4/4] Verification ==="
 ls -lh "$MNT_BOOT/boot/"
 echo "Verified embedded CMDLINE:"
-strings "$MNT_BOOT/boot/vmlinux.oct2-mp" | grep -m 1 '^CMDLINE:'
+(strings "$MNT_BOOT/boot/vmlinux.oct2-mp" | grep -m 1 '^CMDLINE:') || true
 df -h "$MNT_BOOT" "$MNT_ROOT"
 
 cleanup

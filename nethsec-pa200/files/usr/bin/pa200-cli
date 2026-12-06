@@ -20,6 +20,8 @@ Usage:
   pa200-cli show services        Core NethSecurity, FRR, Snort3, Qosify, Netifyd & Fan status
   pa200-cli show dpi             Netifyd passive DPI status & socket check
   pa200-cli show qos             Qosify eBPF/CAKE status
+  pa200-cli show usb             Attached USB devices & upgrade media inspection
+  pa200-cli usb-upgrade [dev]    Apply SHA256-verified NethSecurity sysupgrade from USB
   pa200-cli configure-routing    Launch interactive FRR vtysh CLI (VyOS-style routing shell)
   pa200-cli api <method> [args]  Run NethSecurity api-cli command
 
@@ -160,8 +162,22 @@ case "${1:-}" in
 			qos)
 				qosify-status 2>/dev/null || tc -s qdisc show
 				;;
+			usb)
+				echo "=== USB Devices ==="
+				lsusb 2>/dev/null || true
+				echo ""
+				echo "=== External USB Block Partitions ==="
+				lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT /dev/sd[b-z] 2>/dev/null || echo "  (none)"
+				echo ""
+				echo "=== USB Provisioning Check ==="
+				pa200-usb-provision --check
+				;;
 			*)          usage ;;
 		esac
+		;;
+	usb-upgrade)
+		shift
+		exec pa200-usb-provision --apply "$@"
 		;;
 	configure-routing)
 		exec vtysh

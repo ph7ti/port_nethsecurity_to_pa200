@@ -1,0 +1,7 @@
+config usb 'main'
+	option enabled '1'
+	option auto_upgrade '1'
+	option require_marker '1'
+	option require_sha256 '1'
+	option marker_keep 'PA200-AUTO-UPGRADE'
+	option marker_clean 'PA200-AUTO-UPGRADE-CLEAN'

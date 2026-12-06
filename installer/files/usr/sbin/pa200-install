@@ -1,0 +1,313 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Palo Alto PA-200 In-RAM Installer (No-Chassis-Open TFTP + USB / HTTP)
+#
+# Boots via U-Boot:
+#   tftpboot 0x20000000 nethsecurity-8.8.1-octeon-generic-paloalto_pa200-installer-initramfs.elf
+#   bootoctlinux 0x20000000
+#
+# Then installs NethSecurity directly onto internal SATA SSD (/dev/sda) from
+# a front USB flash drive or HTTP server, with optional full PAN-OS SSD backup!
+
+set -eu
+
+TARGET_DISK="/dev/sda"
+SOURCE="usb"
+RAM_ARG=""
+ROOT_DEV="/dev/sda2"
+DO_BACKUP=""
+AUTO_YES=0
+LED_BASE="/sys/class/leds"
+
+usage() {
+	cat <<'EOF'
+Usage: pa200-install [options]
+
+Options:
+  --source usb|<http-url>  Source of release files (default: usb)
+                           Example: --source http://192.168.1.10:8000
+  --target /dev/sda        Target internal SATA SSD (default: /dev/sda)
+  --ram auto|4|8|<MB>      Kernel RAM limit (default: auto -> mem=0)
+  --root <dev>             Root filesystem device (default: /dev/sda2)
+  --backup                 Back up current /dev/sda to USB before flashing
+  --no-backup              Skip SSD backup prompt
+  --yes                    Non-interactive confirmation (DANGEROUS: erases target!)
+  -h, --help               Show this help
+EOF
+}
+
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--source)    shift; SOURCE="${1:-}";;
+		--source=*)  SOURCE="${1#--source=}";;
+		--target)    shift; TARGET_DISK="${1:-}";;
+		--target=*)  TARGET_DISK="${1#--target=}";;
+		--ram)       shift; RAM_ARG="${1:-}";;
+		--ram=*)     RAM_ARG="${1#--ram=}";;
+		--root)      shift; ROOT_DEV="${1:-}";;
+		--root=*)    ROOT_DEV="${1#--root=}";;
+		--backup)    DO_BACKUP="yes";;
+		--no-backup) DO_BACKUP="no";;
+		--yes)       AUTO_YES=1;;
+		-h|--help)   usage; exit 0;;
+		*)           echo "ERROR: Unknown option: $1"; usage; exit 1;;
+	esac
+	shift
+done
+
+led_set() {
+	local led="$1" val="$2" trig="${3:-none}"
+	[ -d "$LED_BASE/$led" ] || return 0
+	[ -w "$LED_BASE/$led/trigger" ] && echo "$trig" > "$LED_BASE/$led/trigger" 2>/dev/null || true
+	[ "$trig" = "none" ] && [ -w "$LED_BASE/$led/brightness" ] && echo "$val" > "$LED_BASE/$led/brightness" 2>/dev/null || true
+}
+
+resolve_ram() {
+	local raw
+	raw="$(echo "${1:-auto}" | tr 'A-Z' 'a-z')"
+	case "$raw" in
+		""|"1"|"auto"|"0")
+			RAM_DESC="Auto-detect (all RAM reported by U-Boot, mem=0)"
+			MEM_PARAM="mem=0"
+			;;
+		"2"|"4"|"4g"|"4gb"|"4096"|"4096m")
+			RAM_DESC="4 GB (mem=4096M)"
+			MEM_PARAM="mem=4096M"
+			;;
+		"3"|"8"|"8g"|"8gb"|"8192"|"8192m")
+			RAM_DESC="8 GB (mem=8192M)"
+			MEM_PARAM="mem=8192M"
+			;;
+		*)
+			if echo "$raw" | grep -Eq '^[0-9]+m?$'; then
+				local mb="${raw%m}"
+				RAM_DESC="${mb} MB (mem=${mb}M)"
+				MEM_PARAM="mem=${mb}M"
+			else
+				echo "ERROR: Invalid --ram value '$1'. Use auto, 4, 8, or MB."
+				exit 1
+			fi
+			;;
+	esac
+}
+
+# Pure POSIX + GNU grep + dd binary patcher for the 1024-byte CMDLINE: slot in vmlinux.elf
+patch_elf_cmdline() {
+	local elf="$1" cmdline="$2"
+	local slot_size=1024
+	local len="${#cmdline}"
+	if [ "$len" -ge "$slot_size" ]; then
+		echo "ERROR: cmdline too long ($len >= $slot_size)"
+		exit 1
+	fi
+	local marker_off
+	marker_off="$(LC_ALL=C grep -abo 'CMDLINE:' "$elf" | head -n 1 | cut -d: -f1)"
+	if [ -z "$marker_off" ]; then
+		echo "ERROR: CMDLINE: marker not found in $elf"
+		exit 1
+	fi
+	local start_off=$((marker_off + 8))
+	local pad_len=$((slot_size - len))
+	{
+		printf '%s' "$cmdline"
+		dd if=/dev/zero bs=1 count="$pad_len" 2>/dev/null
+	} | dd of="$elf" bs=1 seek="$start_off" count="$slot_size" conv=notrunc 2>/dev/null
+}
+
+verify_sha256_file() {
+	local sumfile="$1" target="$2"
+	local bn expected actual
+	bn="$(basename "$target")"
+	expected="$(awk -v f="$bn" '$2 == f || $2 == ("*" f) { print $1; exit }' "$sumfile")"
+	if [ -z "$expected" ]; then
+		echo "WARNING: No entry for $bn in SHA256SUMS (skipping checksum for this file)."
+		return 0
+	fi
+	actual="$(sha256sum "$target" | awk '{print $1}')"
+	if [ "$actual" != "$expected" ]; then
+		echo "ERROR: SHA256 mismatch for $bn!"
+		echo "  expected: $expected"
+		echo "  actual  : $actual"
+		return 1
+	fi
+	echo "  [OK] SHA256 verified: $bn"
+}
+
+[ -b "$TARGET_DISK" ] || {
+	echo "ERROR: Internal SATA disk $TARGET_DISK not detected!"
+	lsblk 2>/dev/null || ls -l /dev/sd*
+	exit 1
+}
+
+if [ -z "$RAM_ARG" ] && [ "$AUTO_YES" -eq 0 ]; then
+	echo "=== PA-200 RAM Configuration ==="
+	echo "  [1] Auto-detect (4 GB or 8 GB reported by U-Boot) [default]"
+	echo "  [2] 4 GB (stock PA-200)"
+	echo "  [3] 8 GB (2x 4 GB DDR3)"
+	printf "Select RAM option [default: 1]: "
+	read -r RAM_ARG || RAM_ARG=""
+fi
+resolve_ram "$RAM_ARG"
+KERNEL_CMDLINE="-console=ttyS0,9600n8 root=${ROOT_DEV} rootfstype=ext4,ext3,ext2 rootwait ${MEM_PARAM}"
+
+STAGE_DIR="$(mktemp -d /tmp/pa200_stage.XXXXXX)"
+MNT_USB=""
+MNT_BOOT="$(mktemp -d /tmp/pa200_boot.XXXXXX)"
+MNT_ROOT="$(mktemp -d /tmp/pa200_root.XXXXXX)"
+
+cleanup() {
+	umount "$MNT_BOOT" 2>/dev/null || true
+	umount "$MNT_ROOT" 2>/dev/null || true
+	[ -n "$MNT_USB" ] && umount "$MNT_USB" 2>/dev/null || true
+	rmdir "$MNT_BOOT" "$MNT_ROOT" 2>/dev/null || true
+	[ -n "$MNT_USB" ] && rmdir "$MNT_USB" 2>/dev/null || true
+	rm -rf "$STAGE_DIR"
+}
+trap cleanup EXIT
+
+SRC_DIR=""
+USB_PART=""
+
+if [ "$SOURCE" = "usb" ]; then
+	echo "=== [1/5] Scanning front USB storage for NethSecurity release files ==="
+	MNT_USB="$(mktemp -d /tmp/pa200_usb.XXXXXX)"
+	for p in /dev/sd[b-z][0-9]* /dev/sd[b-z]; do
+		[ -b "$p" ] || continue
+		case "$p" in
+			"${TARGET_DISK}"*) continue ;;
+		esac
+		if mount "$p" "$MNT_USB" 2>/dev/null; then
+			for d in "$MNT_USB" "$MNT_USB/release"; do
+				if ls "$d"/*paloalto_pa200-vmlinux.elf >/dev/null 2>&1 && ls "$d"/*paloalto_pa200-rootfs.tar.gz >/dev/null 2>&1; then
+					SRC_DIR="$d"
+					USB_PART="$p"
+					break 2
+				fi
+			done
+			umount "$MNT_USB" 2>/dev/null || true
+		fi
+	done
+	if [ -z "$SRC_DIR" ]; then
+		echo "ERROR: Could not find *paloalto_pa200-vmlinux.elf and *paloalto_pa200-rootfs.tar.gz on any USB drive."
+		echo "Prepare your USB stick on Linux with: sudo ./scripts/prepare_pa200_usb.sh /dev/sdX installer"
+		exit 1
+	fi
+	echo "  Found release media on $USB_PART ($SRC_DIR)"
+else
+	echo "=== [1/5] Downloading release files from $SOURCE ==="
+	BASE_URL="${SOURCE%/}"
+	curl -fsSL "$BASE_URL/SHA256SUMS" -o "$STAGE_DIR/SHA256SUMS"
+	K_NAME="$(awk '/paloalto_pa200-vmlinux\.elf$/ {print $2; exit}' "$STAGE_DIR/SHA256SUMS" | sed 's/^\*//')"
+	R_NAME="$(awk '/paloalto_pa200-rootfs\.tar\.gz$/ {print $2; exit}' "$STAGE_DIR/SHA256SUMS" | sed 's/^\*//')"
+	[ -n "$K_NAME" ] && [ -n "$R_NAME" ] || { echo "ERROR: SHA256SUMS at $BASE_URL missing vmlinux.elf/rootfs.tar.gz"; exit 1; }
+	echo "  Fetching $K_NAME ..."
+	curl -fL "$BASE_URL/$K_NAME" -o "$STAGE_DIR/$K_NAME"
+	echo "  Fetching $R_NAME ..."
+	curl -fL "$BASE_URL/$R_NAME" -o "$STAGE_DIR/$R_NAME"
+	SRC_DIR="$STAGE_DIR"
+fi
+
+KERNEL_ELF="$(ls "$SRC_DIR"/*paloalto_pa200-vmlinux.elf | head -n 1)"
+ROOTFS_TGZ="$(ls "$SRC_DIR"/*paloalto_pa200-rootfs.tar.gz | head -n 1)"
+
+echo "=== [2/5] Verifying release integrity ==="
+if [ -f "$SRC_DIR/SHA256SUMS" ]; then
+	verify_sha256_file "$SRC_DIR/SHA256SUMS" "$KERNEL_ELF"
+	verify_sha256_file "$SRC_DIR/SHA256SUMS" "$ROOTFS_TGZ"
+else
+	echo "  WARNING: SHA256SUMS not found — verifying gzip integrity only."
+fi
+gzip -t "$ROOTFS_TGZ"
+echo "  [OK] gzip archive intact: $(basename "$ROOTFS_TGZ")"
+
+echo ""
+echo "=== Installation Plan ==="
+echo "  Target SATA SSD : $TARGET_DISK"
+lsblk -o NAME,SIZE,FSTYPE,LABEL,MODEL "$TARGET_DISK" 2>/dev/null || true
+echo "  Kernel ELF      : $(basename "$KERNEL_ELF")"
+echo "  RootFS TAR      : $(basename "$ROOTFS_TGZ")"
+echo "  RAM Setting     : $RAM_DESC"
+echo "  Kernel Cmdline  : $KERNEL_CMDLINE"
+echo ""
+
+# Optional full backup of original PAN-OS SSD onto USB before erasing
+if [ -n "$MNT_USB" ] && [ "$DO_BACKUP" != "no" ]; then
+	if [ -z "$DO_BACKUP" ] && [ "$AUTO_YES" -eq 0 ]; then
+		printf "Back up current %s (stock PAN-OS) to USB (%s/pa200_original_panos.img.gz) first? [Y/n]: " "$TARGET_DISK" "$MNT_USB"
+		read -r ans || ans="y"
+		case "$ans" in
+			[nN]*) DO_BACKUP="no" ;;
+			*)     DO_BACKUP="yes" ;;
+		esac
+	fi
+	if [ "$DO_BACKUP" = "yes" ]; then
+		echo "=== Backing up $TARGET_DISK to $MNT_USB/pa200_original_panos.img.gz (this takes several minutes) ==="
+		led_set "pa200:green:status" 0 none
+		led_set "pa200:amber:status" 1 timer
+		dd if="$TARGET_DISK" bs=4M | gzip -1 > "$MNT_USB/pa200_original_panos.img.gz"
+		sync
+		ls -lh "$MNT_USB/pa200_original_panos.img.gz"
+		echo "  [OK] Stock SSD backup saved to USB!"
+	fi
+fi
+
+if [ "$AUTO_YES" -eq 0 ]; then
+	echo "WARNING: ALL DATA ON $TARGET_DISK WILL BE PERMANENTLY ERASED!"
+	printf "Type 'YES-PA200' to flash %s: " "$TARGET_DISK"
+	read -r confirm || confirm=""
+	if [ "$confirm" != "YES-PA200" ]; then
+		echo "Aborted by user."
+		exit 1
+	fi
+fi
+
+led_set "pa200:green:status" 0 none
+led_set "pa200:amber:status" 1 timer
+led_set "pa200:red:alarm" 0 none
+
+for part in "${TARGET_DISK}"[0-9]*; do
+	[ -b "$part" ] && umount "$part" 2>/dev/null || true
+done
+
+echo "=== [3/5] Partitioning $TARGET_DISK (128 MiB classic ext3 + ext4 rootfs) ==="
+sfdisk --wipe always "$TARGET_DISK" <<'EOF'
+label: dos
+start=2048, size=262144, type=83, bootable
+type=83
+EOF
+sleep 2
+
+PART1="${TARGET_DISK}1"
+PART2="${TARGET_DISK}2"
+
+mkfs.ext3 -F -b 4096 -I 128 -O ^extent,^64bit,^metadata_csum -L boot "$PART1"
+mkfs.ext4 -F -L nethsecurity "$PART2"
+
+echo "=== [4/5] Installing PA-200 kernel and NethSecurity rootfs ==="
+mount -t ext3 "$PART1" "$MNT_BOOT"
+mkdir -p "$MNT_BOOT/boot"
+cp "$KERNEL_ELF" "$MNT_BOOT/boot/vmlinux.oct2-mp"
+patch_elf_cmdline "$MNT_BOOT/boot/vmlinux.oct2-mp" "$KERNEL_CMDLINE"
+chmod 755 "$MNT_BOOT/boot/vmlinux.oct2-mp"
+
+mount -t ext4 "$PART2" "$MNT_ROOT"
+tar -xzpf "$ROOTFS_TGZ" -C "$MNT_ROOT"
+mkdir -p "$MNT_ROOT/boot"
+[ -e "$MNT_ROOT/sbin/init_single_core" ] || ln -s /sbin/init "$MNT_ROOT/sbin/init_single_core"
+sync
+
+echo "=== [5/5] Verification ==="
+ls -lh "$MNT_BOOT/boot/vmlinux.oct2-mp"
+echo -n "Embedded CMDLINE: "
+LC_ALL=C grep -ao 'CMDLINE:[^\x00]*' "$MNT_BOOT/boot/vmlinux.oct2-mp" | head -n 1 || true
+df -h "$MNT_BOOT" "$MNT_ROOT"
+
+cleanup
+trap - EXIT
+
+led_set "pa200:amber:status" 0 none
+led_set "pa200:green:status" 1 none
+
+echo ""
+echo "SUCCESS! NethSecurity has been installed onto $TARGET_DISK."
+echo "Remove the USB drive (optional) and run 'reboot' to boot directly into NethSecurity!"

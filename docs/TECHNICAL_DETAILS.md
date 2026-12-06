@@ -114,6 +114,7 @@ Upstream **NethSecurity 8.8.1** targets OpenWrt **`v25.12.5`** (Linux `6.12.94` 
 | **x86 PCIe NICs & VM Tools** | `network_cards.conf` (`bnx2x`, `i40e`, `vmxnet3`, `e100`, `8139`), `vmware.conf`, `qemu.conf` | Excluded via `build_nethsec_pa200.sh` and `pa200-overrides.conf`. |
 | **Build Host Footprint** | Container paths `/home/buildbot/openwrt/*` + `ccache` | Native host build with `CONFIG_DEVEL=y` + `CONFIG_AUTOREMOVE=y`, no `ccache`, clean relative paths (~10–14 GB peak disk including Go module cache). |
 | **"VyOS-like" Routing & CLI** | Not included by default | Adds **FRRouting 10.4.1** (`zebra`, `staticd`, `bgpd`, `ospfd`, `ospf6d`, `ripd`, `bfdd`, `watchfrr`, `vtysh`) + **`pa200-cli`** operational shell (`nethsec-pa200/files/usr/bin/pa200-cli`) + PA-200 Wi-Fi/USB/LXC/SQM extras (`pa200-extras.conf`). |
+| **PA-200 Hardware Telemetry & USB Provisioning (`v0.3.0`)** | Standard `inputs.ethtool` logs unsupported errors on Octeon NICs; no USB hotplug upgrade | Excludes `mgmt*`/`lan*` from `inputs.ethtool` in `os.conf`, adds `/usr/libexec/telegraf-pa200-hwmon` (`W83792G` + `jc42` → VictoriaMetrics), adds SHA256+marker-gated **`pa200-usb-provision`**, hybrid USB RootFS (`--root`), and compact **TFTP+USB RAM Installer** (`installer-initramfs.elf`). |
 
 ---
 
@@ -145,7 +146,7 @@ Captured live from real PA-200 hardware running **`v0.2.0`** ([logs/v0.2.0_live_
    * `jc42` `ALARM (HIGH, CRIT)` with `high = +0.0°C` is normal because stock U-Boot leaves the DIMM sensor threshold registers at `0°C` (~46°C is normal operating temperature).
    * `iwlwifi 0000:01:00.0: pci_enable_msi failed - -89` is benign — `iwlwifi` cleanly falls back to legacy INTx on Octeon PCIe.
    * `EDAC MC0: 1 CE ...` logs real ECC memory correction events on aged/upgraded DDR3 DIMMs (kept clean without kernel stack traces thanks to patch `412`). If you see frequent `UE` (uncorrectable) events on an upgraded DIMM, reseat or replace that DDR3 stick.
-   * `telegraf: E! [inputs.ethtool] Error in plugin: "mgmt0"/"lan0..2" stats: operation not supported` is benign — Cavium Octeon Ethernet drivers do not implement `ETHTOOL_GSTATS`, while standard `inputs.net`, CPU, memory, and storage metrics continue collecting normally into VictoriaMetrics.
+   * **USB Boot vs Provisioning:** Stock `U-Boot 4.1.6.0-7` does not initialize USB at boot time (`kld` loads only from SATA `ide 2:1` or TFTP via `tftpboot`). However, all USB 2.0 (`cavium,octeon-6335-uctl`, `ehci-platform`, `ohci-platform`, `usb-storage`) and filesystem (`ext4`, `vfat`) drivers are built directly into our Linux `6.12` kernel (`=y`), enabling three USB workflows in `v0.3.0`: (1) Plug-and-Provision verified `sysupgrade` via USB (`pa200-usb-provision`), (2) No-Chassis-Open TFTP+USB/HTTP RAM Installer (`installer-initramfs.elf` + `pa200-install`), and (3) Hybrid Kernel-on-SSD + RootFS-on-USB (`flash_pa200_ssd.sh --root PARTUUID=...`).
 7. **Custom Kernel `apk` Packages (`kmod-*`):**
    * Pure userspace `mips64_octeonplus` packages install normally via `apk`. Extra kernel modules (`kmod-*`) must match this custom kernel's vermagic — add them via `make menuconfig && make build`.
 8. **Initramfs Image Disabled:**

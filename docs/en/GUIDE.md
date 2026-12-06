@@ -60,7 +60,7 @@ cd port_nethsecurity_to_pa200
 ```
 
 ### Option A — Download Prebuilt Release Binaries (Recommended)
-1. Open the [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) page (`v0.2.0`).
+1. Open the [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) page (`v0.3.0`).
 2. Download into `./release/`:
    * `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-vmlinux.elf`
    * `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-rootfs.tar.gz`
@@ -189,6 +189,50 @@ uci set pa200_fan.main.fan1_mode='always'   # Auxiliary FAN1 (DC mode, default: 
 uci set pa200_fan.main.fan1_on_temp='55'    # Activation temperature (°C) when fan1_mode='auto'
 uci commit pa200_fan
 /etc/init.d/pa200-fancontrol restart
+```
+
+---
+
+## Step 7 — USB Upgrades, Hybrid USB RootFS & No-Chassis-Open TFTP Install (`v0.3.0`)
+
+### A. Plug-and-Provision USB Auto-Upgrade (PA-200 already running NethSecurity)
+1. Prepare a USB flash drive on your Linux PC:
+   ```bash
+   sudo ./scripts/prepare_pa200_usb.sh /dev/sdX upgrade
+   # Add --clean to reset configuration (sysupgrade -n)
+   ```
+2. Plug the USB stick into the PA-200 front USB port:
+   * `pa200-usb-provision` automatically verifies `SHA256SUMS`, `gzip -t`, and `sysupgrade -T`.
+   * The front **`STATUS`** LED blinks amber during verification/flashing, renames `PA200-AUTO-UPGRADE` to `.DONE` (preventing upgrade loops), logs the result to `pa200-usb-upgrade.log` on the stick, and reboots into the new release.
+   * Manual CLI alternative: `pa200-cli show usb` and `pa200-cli usb-upgrade`.
+
+### B. No-Chassis-Open Installation via U-Boot TFTP + USB (or HTTP)
+If you want to install NethSecurity **without opening the PA-200 cover** (requires serial console + TFTP server on your PC + unlocked `U-Boot 4.1.6.0-7` prompt):
+1. Prepare a USB stick with the release files (ext4, supports >4 GB PAN-OS backups):
+   ```bash
+   sudo ./scripts/prepare_pa200_usb.sh /dev/sdX installer
+   ```
+2. Serve `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-installer-initramfs.elf` from a TFTP server connected to the PA-200 **`MGMT`** port.
+3. Interrupt U-Boot on the serial console (`9600 8-N-1`) and boot the RAM installer:
+   ```text
+   setenv ipaddr 192.168.1.1
+   setenv serverip 192.168.1.10
+   tftpboot 0x20000000 nethsecurity-8.8.1-octeon-generic-paloalto_pa200-installer-initramfs.elf
+   bootoctlinux 0x20000000
+   ```
+4. Once the RAM installer shell appears, plug in the USB stick and run:
+   ```sh
+   pa200-install
+   # Or install directly over HTTP without a USB stick:
+   # pa200-install --source http://192.168.1.10:8000 --ram auto
+   ```
+   `pa200-install` offers to back up the stock PAN-OS SSD onto your USB stick (`pa200_original_panos.img.gz`) before partitioning `/dev/sda` and installing NethSecurity.
+
+### C. Hybrid USB RootFS (Kernel on SSD `/dev/sda1`, RootFS on Front USB)
+```bash
+sudo ./scripts/prepare_pa200_usb.sh /dev/sdY rootfs
+# Follow the printed PARTUUID command to point the SSD kernel at the USB rootfs:
+sudo ./scripts/flash_pa200_ssd.sh /dev/sdX --ram auto --root PARTUUID=<printed-uuid>
 ```
 
 ---

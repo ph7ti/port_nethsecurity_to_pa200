@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Trigger safe, SHA256+marker-gated USB upgrade provisioning when a USB partition is attached
+
+[ "$ACTION" = "add" ] || exit 0
+[ -n "$DEVNAME" ] || exit 0
+
+case "$DEVNAME" in
+	sd[b-z][0-9]*)
+		[ -x /usr/sbin/pa200-usb-provision ] && /usr/sbin/pa200-usb-provision --hotplug "$DEVNAME" >/dev/null 2>&1 &
+		;;
+esac

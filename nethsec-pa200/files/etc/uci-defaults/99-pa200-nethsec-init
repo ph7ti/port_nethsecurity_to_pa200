@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# First-boot integration for NethSecurity 8.7.2 on Palo Alto Networks PA-200
+# First-boot integration for NethSecurity 8.8.1 on Palo Alto Networks PA-200
 
 grep -q "paloalto,pa-200" /proc/device-tree/compatible 2>/dev/null || exit 0
 
@@ -37,7 +37,14 @@ if [ -f /etc/frr/daemons ]; then
 	sed -i -E 's|^zebra=.*|zebra=yes|; s|^staticd=.*|staticd=yes|' /etc/frr/daemons
 fi
 
-# 5. Set default hostname if still untouched OpenWrt
+# 5. Silence benign Telegraf inputs.ethtool errors on Cavium Octeon NICs (mgmt*, lan*)
+if [ -f /etc/telegraf.conf.d/os.conf ]; then
+	if ! grep -q '"mgmt\*"' /etc/telegraf.conf.d/os.conf; then
+		sed -i 's|\(interface_exclude = \[.*\)\]|\1, "mgmt*", "lan*"]|' /etc/telegraf.conf.d/os.conf
+	fi
+fi
+
+# 6. Set default hostname if still untouched OpenWrt
 if [ "$(uci -q get system.@system[0].hostname)" = "OpenWrt" ]; then
 	uci set system.@system[0].hostname="pa200-nethsec"
 	uci commit system

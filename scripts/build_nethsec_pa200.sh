@@ -11,6 +11,7 @@
 #   ./scripts/build_nethsec_pa200.sh --menuconfig       # Open OpenWrt menuconfig before compiling
 #   ./scripts/build_nethsec_pa200.sh --check-deps       # Only verify host dependencies
 #   ./scripts/build_nethsec_pa200.sh --package-release  # Collect compiled artifacts into ./release/
+#   ./scripts/build_nethsec_pa200.sh --with-installer   # Also build the compact TFTP+USB RAM installer ELF
 #   ./scripts/build_nethsec_pa200.sh --verbose          # Compile with V=sc for debugging
 
 set -euo pipefail
@@ -37,6 +38,7 @@ RUN_MENUCONFIG=0
 ONLY_CHECK_DEPS=0
 ONLY_PACKAGE=0
 PREPARE_ONLY=0
+WITH_INSTALLER=0
 VERBOSE=0
 RAM_ARG="${PA200_RAM_DEFAULT:-auto}"
 
@@ -46,6 +48,7 @@ while [[ $# -gt 0 ]]; do
     --check-deps) ONLY_CHECK_DEPS=1 ;;
     --package-release) ONLY_PACKAGE=1 ;;
     --prepare-only) PREPARE_ONLY=1 ;;
+    --with-installer) WITH_INSTALLER=1 ;;
     --verbose) VERBOSE=1 ;;
     --ram)
       shift
@@ -479,7 +482,10 @@ cp -a "$NETHSEC_DIR/files" "$OPENWRT_DIR/files"
 echo "${REPO_CHANNEL}" > "$OPENWRT_DIR/files/etc/repo-channel"
 cp -a "$OVERLAY_DIR/files/." "$OPENWRT_DIR/files/"
 chmod 755 "$OPENWRT_DIR/files/etc/uci-defaults/99-pa200-nethsec-init" \
-          "$OPENWRT_DIR/files/usr/bin/pa200-cli"
+          "$OPENWRT_DIR/files/usr/bin/pa200-cli" \
+          "$OPENWRT_DIR/files/usr/libexec/telegraf-pa200-hwmon" \
+          "$OPENWRT_DIR/files/usr/sbin/pa200-usb-provision" \
+          "$OPENWRT_DIR/files/etc/hotplug.d/block/95-pa200-usb-provision"
 
 echo "=== [6/7] Configuring OpenWrt + NethSecurity for PA-200 ==="
 generate_config
@@ -499,6 +505,19 @@ MAKE_FLAGS=(-j"$(nproc)")
 if [[ "$VERBOSE" -eq 1 ]]; then
   MAKE_FLAGS+=(V=sc)
 fi
-(cd "$OPENWRT_DIR" && make -j"$(nproc)" download && make "${MAKE_FLAGS[@]}")
+(
+  cd "$OPENWRT_DIR"
+  make -j"$(nproc)" download
+  make "${MAKE_FLAGS[@]}" tools/install toolchain/install target/linux/compile package/compile
+  # Reclaim Go module/build caches (~5-6 GB) before final rootfs/image assembly
+  rm -rf dl/go-mod-cache tmp/go-build
+  make "${MAKE_FLAGS[@]}" package/install target/linux/install package/index
+)
 
 package_release
+
+if [[ "$WITH_INSTALLER" -eq 1 ]]; then
+  echo ""
+  echo "=== Building companion TFTP+USB RAM Installer ELF (reusing work/openwrt toolchain) ==="
+  "$PROJ_DIR/scripts/build_installer_initramfs.sh" --reuse-work
+fi

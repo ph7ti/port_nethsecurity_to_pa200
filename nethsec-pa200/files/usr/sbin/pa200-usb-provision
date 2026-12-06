@@ -1,0 +1,273 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Safe, SHA256-verified USB Plug-and-Provision Upgrade Engine for Palo Alto PA-200
+#
+# Automatic hotplug trigger requires ALL of the following on the USB partition root:
+#   1. Upgrade archive: *paloalto_pa200-ext4-sysupgrade.tar.gz or pa200-upgrade.tar.gz
+#   2. Integrity file : SHA256SUMS (matching archive SHA-256)
+#   3. Explicit marker: PA200-AUTO-UPGRADE (keeps config) or PA200-AUTO-UPGRADE-CLEAN (-n)
+#
+# Usage:
+#   pa200-usb-provision --hotplug sdb1
+#   pa200-usb-provision --check [dev]
+#   pa200-usb-provision --apply <dev> [--clean]
+
+. /lib/functions.sh
+
+LOCK_DIR="/var/lock/pa200-usb-provision.lock"
+LED_BASE="/sys/class/leds"
+
+ENABLED=1
+AUTO_UPGRADE=1
+REQUIRE_MARKER=1
+REQUIRE_SHA256=1
+MARKER_KEEP="PA200-AUTO-UPGRADE"
+MARKER_CLEAN="PA200-AUTO-UPGRADE-CLEAN"
+
+load_cfg() {
+	config_load pa200_usb
+	config_get ENABLED main enabled "1"
+	config_get AUTO_UPGRADE main auto_upgrade "1"
+	config_get REQUIRE_MARKER main require_marker "1"
+	config_get REQUIRE_SHA256 main require_sha256 "1"
+	config_get MARKER_KEEP main marker_keep "PA200-AUTO-UPGRADE"
+	config_get MARKER_CLEAN main marker_clean "PA200-AUTO-UPGRADE-CLEAN"
+}
+
+log_msg() {
+	logger -t pa200-usb-provision "$*"
+	echo "[pa200-usb-provision] $*"
+}
+
+led_set() {
+	local led="$1" val="$2" trig="${3:-none}"
+	[ -d "$LED_BASE/$led" ] || return 0
+	[ -w "$LED_BASE/$led/trigger" ] && echo "$trig" > "$LED_BASE/$led/trigger" 2>/dev/null || true
+	[ "$trig" = "none" ] && [ -w "$LED_BASE/$led/brightness" ] && echo "$val" > "$LED_BASE/$led/brightness" 2>/dev/null || true
+}
+
+led_upgrading() {
+	led_set "pa200:green:status" 0 none
+	led_set "pa200:amber:status" 1 timer
+	led_set "pa200:red:alarm" 0 none
+}
+
+led_error() {
+	led_set "pa200:amber:status" 0 none
+	led_set "pa200:green:status" 1 none
+	led_set "pa200:red:alarm" 1 none
+}
+
+led_restore() {
+	led_set "pa200:amber:status" 0 none
+	led_set "pa200:green:status" 1 none
+}
+
+find_upgrade_image() {
+	local mnt="$1"
+	local img=""
+	for f in "$mnt"/pa200-upgrade.tar.gz "$mnt"/*paloalto_pa200-ext4-sysupgrade.tar.gz; do
+		if [ -f "$f" ]; then
+			img="$f"
+			break
+		fi
+	done
+	echo "$img"
+}
+
+verify_sha256() {
+	local mnt="$1" img="$2"
+	local bn expected actual
+	bn="$(basename "$img")"
+	if [ ! -f "$mnt/SHA256SUMS" ]; then
+		log_msg "ERROR: SHA256SUMS missing on USB media."
+		return 1
+	fi
+	expected="$(awk -v f="$bn" '$2 == f || $2 == ("*" f) { print $1; exit }' "$mnt/SHA256SUMS")"
+	if [ -z "$expected" ]; then
+		log_msg "ERROR: No SHA256SUMS entry matching $bn."
+		return 1
+	fi
+	actual="$(sha256sum "$img" | awk '{print $1}')"
+	if [ "$actual" != "$expected" ]; then
+		log_msg "ERROR: SHA256 mismatch for $bn (expected $expected, got $actual)."
+		return 1
+	fi
+	log_msg "SHA256 verified OK for $bn."
+	return 0
+}
+
+process_partition() {
+	local dev="$1" mode="$2" force_clean="${3:-0}"
+	local dev_path="/dev/${dev#/dev/}"
+
+	case "$dev_path" in
+		/dev/sda|/dev/sda[0-9]*)
+			return 0
+			;;
+	esac
+	[ -b "$dev_path" ] || {
+		log_msg "ERROR: Block device $dev_path not found."
+		return 1
+	}
+
+	local mnt
+	mnt="$(mktemp -d /tmp/pa200_usb.XXXXXX)"
+	local mounted=0
+
+	cleanup_mnt() {
+		[ "$mounted" -eq 1 ] && umount "$mnt" 2>/dev/null || true
+		rmdir "$mnt" 2>/dev/null || true
+	}
+
+	if ! mount -o rw "$dev_path" "$mnt" 2>/dev/null; then
+		if ! mount -o ro "$dev_path" "$mnt" 2>/dev/null; then
+			cleanup_mnt
+			return 0
+		fi
+	fi
+	mounted=1
+
+	local img
+	img="$(find_upgrade_image "$mnt")"
+	if [ -z "$img" ]; then
+		[ "$mode" != "hotplug" ] && log_msg "No PA-200 sysupgrade image found on $dev_path."
+		cleanup_mnt
+		return 0
+	fi
+
+	local clean_flag=""
+	local marker_found=""
+	if [ -f "$mnt/$MARKER_CLEAN" ]; then
+		marker_found="$mnt/$MARKER_CLEAN"
+		clean_flag="-n"
+	elif [ -f "$mnt/$MARKER_KEEP" ]; then
+		marker_found="$mnt/$MARKER_KEEP"
+	fi
+	[ "$force_clean" -eq 1 ] && clean_flag="-n"
+
+	if [ "$mode" = "check" ]; then
+		log_msg "Found candidate on $dev_path: $(basename "$img")"
+		if [ -n "$marker_found" ]; then
+			log_msg "  Auto-upgrade marker : $(basename "$marker_found") (${clean_flag:-keep config})"
+		else
+			log_msg "  Auto-upgrade marker : none (manual upgrade via 'pa200-cli usb-upgrade $dev_path')"
+		fi
+		if [ -f "$mnt/SHA256SUMS" ]; then
+			verify_sha256 "$mnt" "$img" || true
+		else
+			log_msg "  SHA256SUMS          : missing"
+		fi
+		cleanup_mnt
+		return 0
+	fi
+
+	if [ "$mode" = "hotplug" ]; then
+		if [ "$ENABLED" != "1" ] || [ "$AUTO_UPGRADE" != "1" ]; then
+			log_msg "Hotplug auto-upgrade disabled in /etc/config/pa200_usb; ignoring $dev_path."
+			cleanup_mnt
+			return 0
+		fi
+		if [ "$REQUIRE_MARKER" = "1" ] && [ -z "$marker_found" ]; then
+			log_msg "Image $(basename "$img") found on $dev_path without $MARKER_KEEP/$MARKER_CLEAN marker; skipping auto-upgrade."
+			cleanup_mnt
+			return 0
+		fi
+	fi
+
+	led_upgrading
+	log_msg "Starting verified USB upgrade from $dev_path ($(basename "$img"), flags='${clean_flag:-keep-config}')..."
+
+	if [ "$REQUIRE_SHA256" = "1" ] || [ -f "$mnt/SHA256SUMS" ]; then
+		if ! verify_sha256 "$mnt" "$img"; then
+			led_error
+			echo "$(date -Iseconds 2>/dev/null || date): FAILED SHA256 verification for $(basename "$img")" >> "$mnt/pa200-usb-upgrade.log" 2>/dev/null || true
+			sync
+			cleanup_mnt
+			return 1
+		fi
+	fi
+
+	if ! gzip -t "$img" 2>/dev/null; then
+		log_msg "ERROR: gzip integrity check failed for $(basename "$img")."
+		led_error
+		echo "$(date -Iseconds 2>/dev/null || date): FAILED gzip check for $(basename "$img")" >> "$mnt/pa200-usb-upgrade.log" 2>/dev/null || true
+		sync
+		cleanup_mnt
+		return 1
+	fi
+
+	if ! sysupgrade -T "$img" >/dev/null 2>&1; then
+		log_msg "ERROR: sysupgrade image validation (-T) failed for $(basename "$img")."
+		led_error
+		echo "$(date -Iseconds 2>/dev/null || date): FAILED sysupgrade -T validation for $(basename "$img")" >> "$mnt/pa200-usb-upgrade.log" 2>/dev/null || true
+		sync
+		cleanup_mnt
+		return 1
+	fi
+
+	# Copy verified image into /tmp so we can unmount USB cleanly & disarm auto-upgrade marker (prevents boot loop!)
+	cp "$img" /tmp/pa200-usb-sysupgrade.tar.gz || {
+		log_msg "ERROR: Failed to stage image in /tmp."
+		led_error
+		cleanup_mnt
+		return 1
+	}
+
+	if [ -n "$marker_found" ] && [ -w "$marker_found" ]; then
+		mv -f "$marker_found" "${marker_found}.DONE" 2>/dev/null || rm -f "$marker_found" 2>/dev/null || true
+	fi
+	echo "$(date -Iseconds 2>/dev/null || date): VERIFIED & STARTING sysupgrade $clean_flag $(basename "$img")" >> "$mnt/pa200-usb-upgrade.log" 2>/dev/null || true
+	sync
+	cleanup_mnt
+
+	log_msg "Validation passed! Invoking sysupgrade $clean_flag /tmp/pa200-usb-sysupgrade.tar.gz ..."
+	if [ -n "$clean_flag" ]; then
+		exec sysupgrade -n /tmp/pa200-usb-sysupgrade.tar.gz
+	else
+		exec sysupgrade /tmp/pa200-usb-sysupgrade.tar.gz
+	fi
+}
+
+load_cfg
+
+case "${1:-}" in
+	--hotplug)
+		dev="${2:-}"
+		[ -n "$dev" ] || exit 0
+		# Serialize hotplug invocations
+		mkdir "$LOCK_DIR" 2>/dev/null || exit 0
+		trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
+		sleep 2
+		process_partition "$dev" "hotplug" 0
+		;;
+	--check)
+		if [ -n "${2:-}" ]; then
+			process_partition "$2" "check" 0
+		else
+			found=0
+			for p in /dev/sd[b-z][0-9]*; do
+				[ -b "$p" ] || continue
+				found=1
+				process_partition "$p" "check" 0
+			done
+			[ "$found" -eq 0 ] && echo "No external USB block partitions (/dev/sd[b-z]*) detected."
+		fi
+		;;
+	--apply)
+		dev="${2:-}"
+		clean=0
+		[ "${3:-}" = "--clean" ] && clean=1
+		if [ -z "$dev" ]; then
+			for p in /dev/sd[b-z][0-9]*; do
+				[ -b "$p" ] && dev="$p" && break
+			done
+		fi
+		[ -n "$dev" ] || { echo "ERROR: No external USB partition found. Pass /dev/sdb1 explicitly."; exit 1; }
+		process_partition "$dev" "apply" "$clean"
+		;;
+	*)
+		echo "Usage: $0 {--check [dev] | --apply [dev] [--clean] | --hotplug <dev>}"
+		exit 1
+		;;
+esac

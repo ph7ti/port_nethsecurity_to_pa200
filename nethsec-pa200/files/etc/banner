@@ -10,5 +10,5 @@
  -------------------------------------------------------------
   Web UI   : https://192.168.1.1 (or :9090)
   Routing  : vtysh (FRR BGP/OSPF/RIP/BFD) | Ops CLI: pa200-cli
-  API CLI  : api-cli | Hardware Sensors: sensors / pa200-fancontrol
+  API CLI  : api-cli | USB Upgrade: pa200-cli usb-upgrade
  -------------------------------------------------------------
