@@ -92,7 +92,10 @@ Built on Linux 6.12's `/include/ "octeon_3xxx.dtsi"` and embedded into the kerne
   * `01_sysinfo`: avoids `CVMX_BOARD_TYPE_MERLIN` / `UBNT_E200` enum collision via Device Tree compatible string (`paloalto,pa-200`).
   * `01_network`: assigns `mgmt0 lan1 lan2 lan3` to `lan` (`br-lan`, `192.168.1.1`) and `lan0` to `wan` (DHCP).
   * `01_leds` + `99-pa200-init`: switches `STATUS` LED to solid green after boot and enables `pa200-fancontrol` (guarded for `apk` vs legacy `opkg`).
-  * `lib/upgrade/platform.sh`: enables `sysupgrade` on `paloalto,pa-200` (writes kernel to `/dev/sda1` `/boot/vmlinux.oct2-mp` and rootfs to `/dev/sda2`).
+  * `lib/upgrade/platform.sh` + `lib/preinit/79_move_config` (`v0.3.1` hardened `sysupgrade`):
+    * **Fast single-pass header-only `platform_check_image()` (~2s vs ~55s):** Reads only the first 16 MiB compressed / 20 MiB uncompressed (`dd | gzip -dc | head -c 20971520 | tar -tvf -`) so `procd` (PID 1) never starves the 5-second `octeon_wdt` hardware watchdog or triggers Web UI XHR timeouts.
+    * **Auto-expand `/dev/sda2` & preserve 8 GB RAM / custom `root=`:** Bundles `e2fsck`, `resize2fs`, and `pa200-patch-cmdline` in `RAMFS_COPY_BIN` (with `resize2fs` installed by default) to expand `/dev/sda2` back to full SSD capacity immediately after flashing and preserve `mem=0` / hybrid USB `root=` settings.
+    * **Automatic config restore:** `79_move_config` moves `/mnt/sysupgrade.tgz` from `/dev/sda1` (`ext3`) back to `/` on first boot after `sysupgrade`.
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Languages / Idiomas:** **English** ([Full Guide](docs/en/GUIDE.md)) | [Português (Guia Completo)](docs/pt/GUIA.md) | [Español (Guía Completa)](docs/es/GUIA.md)
 
-[![Project Version](https://img.shields.io/badge/Release-v0.3.0-brightgreen.svg)](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases/tag/v0.3.0)
+[![Project Version](https://img.shields.io/badge/Release-v0.3.1-brightgreen.svg)](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases/tag/v0.3.1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![NethSecurity](https://img.shields.io/badge/NethSecurity-8.8.1%20%2F%20OpenWrt%2025.12.5-00B5E2.svg)](https://github.com/NethServer/nethsecurity)
 [![Target](https://img.shields.io/badge/Target-octeon%20(MIPS64)-orange.svg)](nethsec-pa200/)
@@ -44,7 +44,7 @@ Built on top of the hardware bring-up from **[`ph7ti/port_openwrt_to_pa200`](htt
 
 ### Option A — Flash Prebuilt Release Binaries (Fastest)
 
-1. Download the `v0.3.0` binaries (`nethsecurity-8.8.1-octeon-generic-paloalto_pa200-vmlinux.elf`, `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-rootfs.tar.gz`, and `SHA256SUMS`) from [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) into `./release/`.
+1. Download the `v0.3.1` binaries (`nethsecurity-8.8.1-octeon-generic-paloalto_pa200-vmlinux.elf`, `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-rootfs.tar.gz`, and `SHA256SUMS`) from [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) into `./release/`.
 2. Connect a **spare 2.5" SATA SSD** to your Linux PC via SATA or SATA-to-USB and identify its device name (`lsblk`).
 3. Flash the SSD (defaults to `auto` RAM detection, working seamlessly on both 4 GB and 8 GB PA-200 units):
    ```bash
@@ -102,7 +102,7 @@ sudo make flash DEV=/dev/sdX
 
 ---
 
-## Verified Hardware & Key Caveats (`v0.3.0`)
+## Verified Hardware & Key Caveats (`v0.3.1`)
 
 * **Verified Unit:** Palo Alto Networks **PA-200** — Board `MERLIN` rev `1.0`, SoC `OCTEON CN6320-AAP pass 2.2` (dual-core 800 MHz), `U-Boot 4.1.6.0-7` (Apr 2012), **8 GB ECC DDR3 RAM** (auto-detected via `mem=0`, ~285 MiB used / ~7.5 GiB available with full NethSecurity 8.8.1 + VictoriaMetrics + Telegraf + FRR + Qosify + Netifyd running), Virtium StorFly 16 GB SATA SSD (`298 MB / 14.4 GB` used = 2%), Intel Centrino Advanced-N 6205 Mini-PCIe Wi-Fi. Live `v0.2.0` verification log: [logs/v0.2.0_live_verification.txt](logs/v0.2.0_live_verification.txt) (plus `v0.1.0` serial boot & SSH logs in [logs/bootlog.txt](logs/bootlog.txt) and [logs/ssh_log.txt](logs/ssh_log.txt)).
 * **Points of Attention (see [Technical Details](docs/TECHNICAL_DETAILS.md#7-known-limitations--points-of-attention)):**
@@ -121,7 +121,7 @@ sudo make flash DEV=/dev/sdX
 .
 ├── LICENSE                          # MIT License
 ├── Makefile                         # Build, build-all, installer, prepare-usb, flash & clean targets
-├── build.conf                       # Pinned versions (v0.3.0, OpenWrt v25.12.5, NethSecurity 8.8.1)
+├── build.conf                       # Pinned versions (v0.3.1, OpenWrt v25.12.5, NethSecurity 8.8.1)
 ├── README.md                        # Project overview (this file)
 ├── pa200/                           # PA-200 OpenWrt 25.12.5 / Linux 6.12 hardware port (DTS, patches 410/411/412, fan/LEDs)
 ├── nethsec-pa200/

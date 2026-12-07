@@ -60,7 +60,7 @@ cd port_nethsecurity_to_pa200
 ```
 
 ### Option A — Download Prebuilt Release Binaries (Recommended)
-1. Open the [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) page (`v0.3.0`).
+1. Open the [GitHub Releases](https://github.com/ph7ti/port_nethsecurity_to_pa200/releases) page (`v0.3.1`).
 2. Download into `./release/`:
    * `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-vmlinux.elf`
    * `nethsecurity-8.8.1-octeon-generic-paloalto_pa200-rootfs.tar.gz`

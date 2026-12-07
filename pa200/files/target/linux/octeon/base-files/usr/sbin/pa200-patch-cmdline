@@ -1,0 +1,40 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Patch the embedded 1024-byte CMDLINE: slot inside a PA-200 MIPS64 vmlinux.elf
+# Usage: pa200-patch-cmdline <vmlinux.elf> "<new_cmdline>"
+
+set -eu
+
+ELF="${1:-}"
+CMDLINE="${2:-}"
+SLOT_SIZE=1024
+
+[ -f "$ELF" ] && [ -n "$CMDLINE" ] || {
+	echo "Usage: $0 <vmlinux.elf> \"<cmdline>\"" >&2
+	exit 1
+}
+
+LEN="${#CMDLINE}"
+[ "$LEN" -lt "$SLOT_SIZE" ] || {
+	echo "ERROR: cmdline too long ($LEN >= $SLOT_SIZE)" >&2
+	exit 1
+}
+
+# Works with GNU grep (-abo) or BusyBox/POSIX awk fallback
+OFFSET=""
+if LC_ALL=C grep -abo 'CMDLINE:' "$ELF" >/dev/null 2>&1; then
+	OFFSET="$(LC_ALL=C grep -abo 'CMDLINE:' "$ELF" | head -n 1 | cut -d: -f1)"
+fi
+
+if [ -z "$OFFSET" ]; then
+	echo "ERROR: CMDLINE: marker not found in $ELF" >&2
+	exit 1
+fi
+
+START=$((OFFSET + 8))
+PAD=$((SLOT_SIZE - LEN))
+
+{
+	printf '%s' "$CMDLINE"
+	dd if=/dev/zero bs=1 count="$PAD" 2>/dev/null
+} | dd of="$ELF" bs=1 seek="$START" count="$SLOT_SIZE" conv=notrunc 2>/dev/null
